@@ -1,5 +1,5 @@
 #!/bin/sh
-# All static checks. Needs ruff, shellcheck, eslint, Qt 6 (qmllint), cmake,
+# All static checks. Needs ruff, shellcheck, eslint, Qt 6 (qmllint), cmake, ninja,
 # clang-format, clang-tidy and gitleaks.
 set -e
 cd "$(dirname "$0")/.."
@@ -22,7 +22,7 @@ step "clang-format"
 clang-format --dry-run --Werror app/*.cpp
 step "clang-tidy"
 # Configured for clang: Qt passes GCC options that clang-tidy rejects.
-cmake -S app -B build/lint -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
+cmake -S app -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
 clang-tidy --quiet -p build/lint app/*.cpp
 step "secrets"
 # The history once there is one, otherwise the files themselves.
