@@ -17,12 +17,12 @@ AppPage {
     property var departures: []
     property var selected: stop.lines.slice()
     readonly property var visibleDepartures: Transit.filterByLines(departures, selected)
-    readonly property var lines: {
-        // Keep saved lines selectable even while none of their trips are listed.
-        var names = Transit.lineNames(departures)
-        selected.forEach(function (l) { if (names.indexOf(l) === -1) names.push(l) })
-        return names
-    }
+    // The filter as it was on opening. Not updated on taps: buttons must not jump.
+    property var pinned: []
+    readonly property var lines: Transit.filterChoices(departures, selected, pinned)
+    // True when there are departures, but the filter hides all of them.
+    readonly property bool filteredOut: departures.length > 0 && visibleDepartures.length === 0
+    Component.onCompleted: pinned = stop.lines.slice()
     property string message: ""
     property double now: Date.now()
     property double updated: 0
@@ -53,8 +53,12 @@ AppPage {
             next.push(line)
         else
             next.splice(i, 1)
-        selected = next
-        stop = { provider: stop.provider, id: stop.id, name: stop.name, lines: next }
+        select(next)
+    }
+
+    function select(chosen) {
+        selected = chosen
+        stop = { provider: stop.provider, id: stop.id, name: stop.name, lines: chosen }
         Store.saveStop(stop)
     }
 
@@ -180,10 +184,25 @@ AppPage {
                         }
                     }
                 }
-                Label {
+                Column {
                     anchors.centerIn: parent
-                    visible: list.count === 0 && !request.busy && page.message === ""
-                    text: qsTr("No upcoming departures")
+                    width: parent.width - 48
+                    spacing: 12
+                    visible: list.count === 0 && (page.filteredOut || (!request.busy && page.message === ""))
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        text: page.filteredOut
+                              ? qsTr("No upcoming departures for the selected lines: %1").arg(page.selected.join(", "))
+                              : qsTr("No upcoming departures")
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: page.filteredOut
+                        text: qsTr("Show all lines")
+                        onClicked: page.select([])
+                    }
                 }
             }
             Label {

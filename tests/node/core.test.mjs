@@ -111,6 +111,8 @@ test("line names, filters and countdowns", () => {
     assert.deepEqual(transit.lineNames(list), ["5", "27", "M4", "N1"]);
     assert.equal(transit.filterByLines(list, ["5"]).length, 2);
     assert.equal(transit.filterByLines(list, []).length, 5);
+    assert.deepEqual(transit.filterChoices(list, ["100"], ["100"]), ["100", "5", "27", "M4", "N1"]);
+    assert.deepEqual(transit.filterChoices(list, ["27"], []), ["5", "27", "M4", "N1"]);
     assert.equal(transit.minutesUntil(120000, 0), 2);
     assert.equal(transit.minutesUntil(0, 120000), 0);
 });

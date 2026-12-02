@@ -115,12 +115,28 @@ function lineNames(list) {
             names.push(d.line);
         }
     });
-    return names.sort(function (a, b) {
-        var na = parseInt(a, 10), nb = parseInt(b, 10);
-        if (!isNaN(na) && !isNaN(nb) && na !== nb)
-            return na - nb;
-        return a < b ? -1 : (a > b ? 1 : 0);
+    return names.sort(compareLines);
+}
+
+function compareLines(a, b) {
+    var na = parseInt(a, 10), nb = parseInt(b, 10);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb)
+        return na - nb;
+    return a < b ? -1 : (a > b ? 1 : 0);
+}
+
+// The lines offered as filters: those with departures plus the selected ones,
+// which stay offered without trips. "pinned" lines come first, so that a saved
+// filter is on screen when the timetable opens.
+function filterChoices(list, selected, pinned) {
+    var names = lineNames(list);
+    selected.forEach(function (line) {
+        if (names.indexOf(line) === -1)
+            names.push(line);
     });
+    names.sort(compareLines);
+    function isPinned(line) { return pinned.indexOf(line) !== -1; }
+    return names.filter(isPinned).concat(names.filter(function (line) { return !isPinned(line); }));
 }
 
 // An empty selection means "show every line".

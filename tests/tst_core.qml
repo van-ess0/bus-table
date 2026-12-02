@@ -135,6 +135,15 @@ TestCase {
         compare(Transit.filterByLines(list, []).length, 4)
     }
 
+    function test_filterChoices() {
+        var list = [{ line: "27" }, { line: "5" }, { line: "N1" }]
+        compare(Transit.filterChoices(list, [], []), ["5", "27", "N1"])
+        // A saved line comes first, even without trips.
+        compare(Transit.filterChoices(list, ["100"], ["100"]), ["100", "5", "27", "N1"])
+        // Lines selected later keep their sorted place.
+        compare(Transit.filterChoices(list, ["27"], []), ["5", "27", "N1"])
+    }
+
     function test_store() {
         Store.databaseName = "bustable-test"
         Store.write("stops", [])
