@@ -1,0 +1,26 @@
+# Build output
+build/
+dist/
+coverage/
+__pycache__/
+.ruff_cache/
+*.apk
+*.aab
+
+# Editors and assistants
+.idea/
+.vscode/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Secrets and local data: never commit these
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+local.properties
+*.sqlite

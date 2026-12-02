@@ -1,0 +1,201 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import "../../core"
+import "../../core/store.js" as Store
+import "../../core/registry.js" as Registry
+import "../../core/transit.js" as Transit
+
+AppPage {
+    id: page
+    property var stop
+    title: stop.name
+
+    property var departures: []
+    property var selected: stop.lines.slice()
+    readonly property var visibleDepartures: Transit.filterByLines(departures, selected)
+    readonly property var lines: {
+        // Keep saved lines selectable even while none of their trips are listed.
+        var names = Transit.lineNames(departures)
+        selected.forEach(function (l) { if (names.indexOf(l) === -1) names.push(l) })
+        return names
+    }
+    property string message: ""
+    property double now: Date.now()
+    property double updated: 0
+    readonly property bool inFront: StackView.status === StackView.Active && Application.state === Qt.ApplicationActive
+
+    function refresh() {
+        var target = stop
+        request.start(function (done) {
+            return Transit.departures(target.provider, target.id, Store.settings(target.provider), done)
+        }, function (error, list) {
+            page.now = Date.now()
+            if (error) {
+                // Old departures stay on screen, below the error.
+                page.message = error.message
+                page.departures = Transit.sortUpcoming(page.departures, page.now)
+            } else {
+                page.message = ""
+                page.departures = list
+                page.updated = page.now
+            }
+        })
+    }
+
+    function toggle(line) {
+        var next = selected.slice()
+        var i = next.indexOf(line)
+        if (i === -1)
+            next.push(line)
+        else
+            next.splice(i, 1)
+        selected = next
+        stop = { provider: stop.provider, id: stop.id, name: stop.name, lines: next }
+        Store.saveStop(stop)
+    }
+
+    function lineColor(mode) {
+        var colors = { suburban: "#008d4f", subway: "#115d91", tram: "#be1414",
+                       train: "#e2001a", ferry: "#0080ba", bus: "#95276e" }
+        return colors[mode] || colors.bus
+    }
+
+    onInFrontChanged: if (inFront) refresh()
+
+    ToolButton {
+        text: qsTr("Refresh")
+        onClicked: page.refresh()
+    }
+
+    pageContent: [
+        TransitRequest { id: request },
+        Timer { interval: 30000; repeat: true; running: page.inFront; onTriggered: page.refresh() },
+        Timer { interval: 5000; repeat: true; running: page.inFront; onTriggered: page.now = Date.now() },
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+            ProgressBar {
+                indeterminate: true
+                opacity: request.busy ? 1 : 0
+                Layout.fillWidth: true
+            }
+            Flickable {
+                Layout.fillWidth: true
+                Layout.preferredHeight: chips.height
+                Layout.leftMargin: 12
+                Layout.rightMargin: 12
+                contentWidth: chips.width
+                clip: true
+                visible: page.lines.length > 1 || page.selected.length > 0
+                Row {
+                    id: chips
+                    spacing: 6
+                    Repeater {
+                        model: page.lines
+                        Button {
+                            required property string modelData
+                            text: modelData
+                            highlighted: page.selected.indexOf(modelData) !== -1
+                            onClicked: page.toggle(modelData)
+                        }
+                    }
+                }
+            }
+            Label {
+                text: page.message
+                visible: text !== ""
+                color: Material.color(Material.Red)
+                wrapMode: Text.Wrap
+                padding: 16
+                Layout.fillWidth: true
+            }
+            ListView {
+                id: list
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: page.visibleDepartures
+                delegate: ItemDelegate {
+                    id: row
+                    required property var modelData
+                    readonly property int minutes: Transit.minutesUntil(modelData.time, page.now)
+                    width: ListView.view.width
+                    contentItem: RowLayout {
+                        spacing: 12
+                        Rectangle {
+                            Layout.preferredWidth: 56
+                            Layout.preferredHeight: 28
+                            radius: 4
+                            color: page.lineColor(row.modelData.mode)
+                            Label {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                text: row.modelData.line
+                                color: "white"
+                                font.bold: true
+                                fontSizeMode: Text.HorizontalFit
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Label {
+                                text: row.modelData.direction
+                                font.strikeout: row.modelData.cancelled
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Label {
+                                readonly property var d: row.modelData
+                                text: {
+                                    var parts = [Qt.formatTime(new Date(d.plannedTime), "HH:mm")]
+                                    if (d.cancelled)
+                                        parts.push(qsTr("cancelled"))
+                                    else if (d.delayMinutes !== 0)
+                                        parts.push((d.delayMinutes > 0 ? "+" : "") + d.delayMinutes + " min")
+                                    if (!d.realtime)
+                                        parts.push(qsTr("scheduled"))
+                                    if (d.platform)
+                                        parts.push(qsTr("platform %1").arg(d.platform))
+                                    return parts.join(" · ")
+                                }
+                                color: d.cancelled || d.delayMinutes > 2 ? Material.color(Material.Red) : Material.foreground
+                                opacity: 0.7
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                        Label {
+                            text: row.modelData.cancelled ? "–"
+                                : row.minutes === 0 ? qsTr("now") : row.minutes + " min"
+                            font.pixelSize: 18
+                            font.bold: true
+                        }
+                    }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    visible: list.count === 0 && !request.busy && page.message === ""
+                    text: qsTr("No upcoming departures")
+                }
+            }
+            Label {
+                readonly property var driver: Registry.get(page.stop.provider)
+                text: (driver ? driver.info.attribution : "")
+                      + (page.updated ? " · " + qsTr("updated %1").arg(Qt.formatTime(new Date(page.updated), "HH:mm:ss")) : "")
+                opacity: 0.5
+                font.pixelSize: 11
+                padding: 8
+                horizontalAlignment: Text.AlignHCenter
+                Layout.fillWidth: true
+            }
+        }
+    ]
+}

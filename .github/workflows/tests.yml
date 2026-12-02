@@ -1,0 +1,38 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Arch Linux has current versions of Qt 5, Qt 6 and every checker used here.
+    container: archlinux:latest
+    steps:
+      - name: Install tools
+        run: >
+          pacman -Syu --noconfirm --needed git python nodejs eslint ruff shellcheck gitleaks
+          clang cmake ninja gcc qt6-base qt6-declarative qt5-declarative
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Static checks and secret scan
+        run: tools/lint.sh
+      - name: Desktop build, warnings are errors
+        run: |
+          cmake -S app -B build/ci -G Ninja -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
+          cmake --build build/ci
+      - name: Tests on Qt 6
+        run: tools/test.sh
+      - name: Tests on Qt 5
+        run: QMLTESTRUNNER=/usr/bin/qmltestrunner tools/test.sh
+      - name: Coverage
+        run: tools/coverage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info

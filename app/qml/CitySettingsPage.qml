@@ -1,0 +1,99 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import "../../core"
+import "../../core/store.js" as Store
+import "../../core/registry.js" as Registry
+import "../../core/transit.js" as Transit
+
+// The form is generated from the driver's configFields.
+AppPage {
+    id: page
+    property string providerId
+    readonly property var driver: Registry.get(providerId)
+    title: driver ? driver.info.name : ""
+
+    component ConfigField: TextField {
+        required property var modelData
+    }
+
+    property var values: ({})
+    property string message: ""
+    property bool failed: false
+    Component.onCompleted: values = Store.settings(providerId)
+
+    function save() {
+        const result = {}
+        for (let i = 0; i < fields.count; i++) {
+            const input = fields.itemAt(i) as ConfigField
+            result[input.modelData.key] = input.modelData.secret ? input.text : input.text.trim()
+        }
+        // Closes the keyboard, so that the result below is visible.
+        page.forceActiveFocus()
+        Qt.inputMethod.hide() // qmllint disable missing-property
+        Store.saveSettings(providerId, result)
+        failed = false
+        message = qsTr("Saved. Checking the account\u2026")
+        var provider = providerId
+        request.start(function (done) {
+            return Transit.checkSettings(provider, result, done)
+        }, function (error) {
+            page.failed = !!error
+            page.message = error ? qsTr("Saved, but the check failed: %1").arg(error.message)
+                                 : qsTr("Saved. The account works.")
+        })
+    }
+
+    pageContent: [
+        TransitRequest { id: request },
+        Flickable {
+            anchors.fill: parent
+            contentHeight: form.height + 32
+            ColumnLayout {
+                id: form
+                x: 16
+                y: 16
+                width: parent.width - 32
+                spacing: 16
+                Label {
+                    text: page.driver && page.driver.info.help ? page.driver.info.help : ""
+                    visible: text !== ""
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                Repeater {
+                    id: fields
+                    model: page.driver ? page.driver.info.configFields : []
+                    ConfigField {
+                        Layout.fillWidth: true
+                        placeholderText: modelData.label
+                        text: page.values[modelData.key] || ""
+                        echoMode: modelData.secret ? TextInput.Password : TextInput.Normal
+                        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                    }
+                }
+                Button {
+                    text: qsTr("Save")
+                    highlighted: true
+                    enabled: !request.busy
+                    onClicked: page.save()
+                }
+                BusyIndicator {
+                    running: request.busy
+                    visible: running
+                    Layout.alignment: Qt.AlignHCenter
+                }
+                Label {
+                    text: page.message
+                    visible: text !== ""
+                    color: page.failed ? Material.color(Material.Red) : Material.foreground
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
+    ]
+}
