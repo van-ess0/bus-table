@@ -1,0 +1,6 @@
+# Qt 6.12.1 from download.qt.io: SHA-1 (as published next to each file) and URL.
+# Read by tools/fetch-qt.sh, which refuses a file that does not match.
+5d85dc8a6152251cb176201ee7ec270d93fb8941 https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/6.12.1-0-202611180427qtbase-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z
+7a50e17c6bf679565a78d28e60f3e87d6e350c5c https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/6.12.1-0-202611180427qtdeclarative-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z
+1862c276c7b2cb47096e971543d2a14e5e92734b https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/6.12.1-0-202611180427qtsvg-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z
+c0d55a3bf7dab67a507f205a7abf69ff67091cf2 https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.linux_gcc_64/6.12.1-0-202611180427icu-linux-Rhel8.6-x86_64.7z

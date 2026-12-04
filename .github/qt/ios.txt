@@ -1,0 +1,5 @@
+# Qt 6.12.1 from download.qt.io: SHA-1 (as published next to each file) and URL.
+# Read by tools/fetch-qt.sh, which refuses a file that does not match.
+53e7cce2264113fb3078dcf816fd8c76e5d62674 https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121_device/qt.qt6.6121.qtforios.device/6.12.1-0-202611180803qtbase-MacOS-MacOS_26-Clang-IOS-IOS_ANY-ARM64-Device.7z
+17b1b0fd080a5d3e1111cb0257b316e923473d23 https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121_device/qt.qt6.6121.qtforios.device/6.12.1-0-202611180803qtdeclarative-MacOS-MacOS_26-Clang-IOS-IOS_ANY-ARM64-Device.7z
+c68f9c502ccc780c40eb60ba8fad5a7a378a4d05 https://download.qt.io/online/qtsdkrepository/mac_x64/ios/qt6_6121/qt6_6121_device/qt.qt6.6121.qtforios.device/6.12.1-0-202611180803qtsvg-MacOS-MacOS_26-Clang-IOS-IOS_ANY-ARM64-Device.7z

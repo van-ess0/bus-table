@@ -1,0 +1,138 @@
+name: build
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# Nothing here publishes or signs anything, so no secrets and a read-only token.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+# Only GitHub's own actions, pinned to commits. Everything else is downloaded
+# from its publisher and pinned by checksum, commit or image digest.
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      QT_VERSION: 6.12.1
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KDAB/android_openssl
+          ref: b71f1470962019bd89534a2919f5925f93bc5779
+          path: android_openssl
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install the Android NDK and platform
+        run: >
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "ndk;$NDK_VERSION" "platforms;android-37.0" "build-tools;36.0.0"
+      - name: Install Qt
+        run: |
+          qt="$HOME/Qt/$QT_VERSION"
+          tools/fetch-qt.sh .github/qt/linux.txt "$qt/gcc_64"
+          abi='${{ matrix.abi }}'
+          tools/fetch-qt.sh ".github/qt/android-$abi.txt" "$qt/android_${abi/arm64-v8a/arm64_v8a}"
+      - name: Build the APK
+        run: |
+          mkdir -p "$HOME/Android"
+          mv android_openssl "$HOME/Android/"
+          # The runner presets this to another NDK.
+          export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          QT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" tools/build-android.sh '${{ matrix.abi }}'
+          mkdir -p dist
+          apk=$(find 'build/android-${{ matrix.abi }}/android-build' -name '*-debug.apk' | head -n 1)
+          cp "$apk" 'dist/bustable-${{ matrix.abi }}-debug.apk'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ matrix.abi }}
+          path: dist/*.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-26
+    env:
+      QT_VERSION: 6.12.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Qt
+        run: |
+          qt="$HOME/Qt/$QT_VERSION"
+          tools/fetch-qt.sh .github/qt/macos.txt "$qt/macos"
+          tools/fetch-qt.sh .github/qt/ios.txt "$qt/ios"
+      - name: Build without signing
+        run: |
+          qt="$HOME/Qt/$QT_VERSION"
+          cmake -S app -B build/ios -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE="$qt/ios/lib/cmake/Qt6/qt.toolchain.cmake" \
+            -DQT_HOST_PATH="$qt/macos"
+          cmake --build build/ios --config Release -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO
+      - name: Package
+        # Unsigned: it has to be signed with your own Apple account before installing.
+        run: |
+          app=$(find build/ios -type d -name bustable.app -path '*Release-iphoneos*' | head -n 1)
+          mkdir -p dist/Payload
+          cp -R "$app" dist/Payload/
+          (cd dist && zip -qry bustable-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-unsigned
+          path: dist/bustable-unsigned.ipa
+          if-no-files-found: error
+
+  sailfishos:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl, i486]
+    env:
+      ARCH: ${{ matrix.arch }}
+      RELEASE: 5.1.0.11
+      # The community-maintained Platform SDK image (coderus/sailfishos-platform-sdk,
+      # tag 5.1.0.11), run directly and pinned by digest. Change both together.
+      IMAGE: coderus/sailfishos-platform-sdk@sha256:31ba115546972af3630f4690acc204a4e09701358ae39be1883ca70e0eadda86
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the RPM
+        # The container sees a read-only copy of the committed files and one
+        # directory to write to. It is not privileged; sb2 needs a relaxed
+        # seccomp profile, as the official SDK's build engine has.
+        run: |
+          mkdir -p build/src RPMS
+          git archive HEAD | tar -x -C build/src
+          chmod a+w RPMS
+          docker run --rm --security-opt seccomp=unconfined \
+            -v "$PWD/build/src:/src:ro" -v "$PWD/RPMS:/out" \
+            -e ARCH -e RELEASE "$IMAGE" /bin/bash -euxc '
+              cp -r /src "$HOME/build"
+              cd "$HOME/build"
+              mb2 -t "SailfishOS-$RELEASE-$ARCH" build
+              cp RPMS/*.rpm /out/'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sailfishos-${{ matrix.arch }}
+          path: RPMS/*.rpm
+          if-no-files-found: error

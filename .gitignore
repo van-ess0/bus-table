@@ -24,3 +24,5 @@ CLAUDE.local.md
 *.key
 local.properties
 *.sqlite
+RPMS/
+*.rpm

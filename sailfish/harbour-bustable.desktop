@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-bustable
+Exec=harbour-bustable
+Name=Bus Table
+
+[X-Sailjail]
+OrganizationName=io.github.vaness0
+ApplicationName=harbour-bustable
+Permissions=Internet

@@ -62,12 +62,6 @@ AppPage {
         Store.saveStop(stop)
     }
 
-    function lineColor(mode) {
-        var colors = { suburban: "#008d4f", subway: "#115d91", tram: "#be1414",
-                       train: "#e2001a", ferry: "#0080ba", bus: "#95276e" }
-        return colors[mode] || colors.bus
-    }
-
     onInFrontChanged: if (inFront) refresh()
 
     ToolButton {
@@ -134,7 +128,7 @@ AppPage {
                             Layout.preferredWidth: 56
                             Layout.preferredHeight: 28
                             radius: 4
-                            color: page.lineColor(row.modelData.mode)
+                            color: Transit.modeColor(row.modelData.mode)
                             Label {
                                 anchors.fill: parent
                                 anchors.margins: 3

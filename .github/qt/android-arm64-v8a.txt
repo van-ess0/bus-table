@@ -1,0 +1,5 @@
+# Qt 6.12.1 from download.qt.io: SHA-1 (as published next to each file) and URL.
+# Read by tools/fetch-qt.sh, which refuses a file that does not match.
+3d25cf1f7bbdeb7b1d5edf2d11fa8ba0bdfd8224 https://download.qt.io/online/qtsdkrepository/all_os/android/qt6_6121/qt6_6121_arm64_v8a/qt.qt6.6121.android_arm64_v8a/6.12.1-0-202611180426qtbase-MacOS-MacOS_15-Clang-Android-Android_ANY-ARM64.7z
+c90e98094cbe255f9720aa35b087c8eb44dfd7a0 https://download.qt.io/online/qtsdkrepository/all_os/android/qt6_6121/qt6_6121_arm64_v8a/qt.qt6.6121.android_arm64_v8a/6.12.1-0-202611180426qtdeclarative-MacOS-MacOS_15-Clang-Android-Android_ANY-ARM64.7z
+db8e9595ff4ab8f417e9e2b00054bd40224520e3 https://download.qt.io/online/qtsdkrepository/all_os/android/qt6_6121/qt6_6121_arm64_v8a/qt.qt6.6121.android_arm64_v8a/6.12.1-0-202611180426qtsvg-MacOS-MacOS_15-Clang-Android-Android_ANY-ARM64.7z

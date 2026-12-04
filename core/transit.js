@@ -146,6 +146,13 @@ function filterByLines(list, lines) {
     return list.filter(function (d) { return lines.indexOf(d.line) !== -1; });
 }
 
+// Badge colour of a line, shared by all user interfaces.
+function modeColor(mode) {
+    var colors = { suburban: "#008d4f", subway: "#115d91", tram: "#be1414",
+                   train: "#e2001a", ferry: "#0080ba", bus: "#95276e" };
+    return colors[mode] || colors.bus;
+}
+
 function minutesUntil(time, now) {
     return Math.max(0, Math.floor((time - now) / 60000));
 }

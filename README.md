@@ -1,6 +1,7 @@
 # Bus Table
 
 [![checks](https://github.com/van-ess0/bus-table/actions/workflows/tests.yml/badge.svg)](https://github.com/van-ess0/bus-table/actions/workflows/tests.yml)
+[![build](https://github.com/van-ess0/bus-table/actions/workflows/build.yml/badge.svg)](https://github.com/van-ess0/bus-table/actions/workflows/build.yml)
 
 Departure boards for the stops you choose. Cities are drivers; Berlin
 (bus, tram, U-Bahn, S-Bahn, trains) and Madrid (EMT buses) are included.
@@ -8,14 +9,15 @@ Departure boards for the stops you choose. Cities are drivers; Berlin
 | Platform | State |
 |---|---|
 | Android | first release, debug builds |
-| Sailfish OS | planned: Silica UI on the same `core/` and `drivers/` |
-| iOS | planned: the `app/` UI, built on macOS |
+| Sailfish OS | native Silica UI with a cover, RPM |
+| iOS | the `app/` UI; builds, unsigned |
 
 ## Layout
 
 - `core/` driver protocol and registry, shared logic, storage (no UI)
 - `drivers/` one folder per city, see [docs/drivers.md](docs/drivers.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
-- `app/` Qt 6 Quick Controls UI for Android (and later iOS)
+- `app/` Qt 6 Quick Controls UI for Android and iOS
+- `sailfish/` Silica UI for Sailfish OS; `harbour-bustable.pro` and `rpm/` build it
 - `tests/` offline tests
 
 ## Android build
@@ -31,6 +33,32 @@ tools/build-android.sh x86_64      # emulator
 
 The emulator needs `-gpu host`; with SwiftShader parts of the UI are not drawn.
 
+## Sailfish OS build
+
+With the Sailfish SDK, from a directory inside its workspace:
+
+```sh
+mkdir -p build-rpm && cd build-rpm
+sfdk -c target=SailfishOS-5.1.0.11-aarch64 build /path/to/bus-table
+sfdk -c target=SailfishOS-5.1.0.11-aarch64 check RPMS/*.rpm
+```
+
+## CI builds
+
+The [build workflow](.github/workflows/build.yml) attaches to every run:
+
+| Artifact | Notes |
+|---|---|
+| `android-arm64-v8a`, `android-x86_64` | debug APKs; each run signs with a new throwaway key, so uninstall the previous one first |
+| `ios-unsigned` | IPA that has to be signed with your own Apple account before installing |
+| `sailfishos-aarch64`, `-armv7hl`, `-i486` | RPMs |
+
+It needs no secrets. It uses only GitHub's own actions, pinned to commits; Qt
+comes from download.qt.io and is checked against `.github/qt/`, android_openssl
+is pinned to a commit, and the Sailfish build runs in the community Platform SDK
+image [coderus/sailfishos-platform-sdk](https://hub.docker.com/r/coderus/sailfishos-platform-sdk),
+pinned by digest.
+
 ## Desktop build and checks
 
 ```sh
@@ -43,7 +71,8 @@ tools/check.sh      # all of the above, as CI does
 
 Linting needs ruff, shellcheck, eslint, gitleaks, clang-format, clang-tidy and
 Qt 6. Coverage needs Node 24 or newer and measures the JavaScript in `core/` and
-`drivers/`; the QML screens are linted but not covered.
+`drivers/`; the QML screens are not covered. The Silica screens are not linted
+either, because Silica only exists in the Sailfish SDK.
 
 ## Madrid
 

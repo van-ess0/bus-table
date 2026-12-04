@@ -113,6 +113,8 @@ test("line names, filters and countdowns", () => {
     assert.equal(transit.filterByLines(list, []).length, 5);
     assert.deepEqual(transit.filterChoices(list, ["100"], ["100"]), ["100", "5", "27", "M4", "N1"]);
     assert.deepEqual(transit.filterChoices(list, ["27"], []), ["5", "27", "M4", "N1"]);
+    assert.equal(transit.modeColor("tram"), "#be1414");
+    assert.equal(transit.modeColor("balloon"), transit.modeColor("bus"));
     assert.equal(transit.minutesUntil(120000, 0), 2);
     assert.equal(transit.minutesUntil(0, 120000), 0);
 });
