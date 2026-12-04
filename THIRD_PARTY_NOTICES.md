@@ -37,4 +37,15 @@ The package contains only Bus Table. Qt and Silica are part of Sailfish OS.
 
 Departures come from third-party services under their own terms: BVG data
 through v6.bvg.transport.rest, and EMT Madrid ("Powered by EMT de Madrid",
-https://www.emtmadrid.es). This project is not affiliated with either.
+https://www.emtmadrid.es). Other cities use the services named in
+docs/cities.md, and the app shows each one's attribution with its results.
+
+Many cities are served through Transitous (https://transitous.org). The data
+sources and their licences are listed at https://transitous.org/sources/. Map
+and stop information from OpenStreetMap is (c) OpenStreetMap contributors,
+https://www.openstreetmap.org/copyright.
+
+The recorded replies in drivers/*/fixtures.js are short excerpts of transit
+data under the terms of its providers; the MIT license does not cover that data.
+
+This project is not affiliated with any of these providers.

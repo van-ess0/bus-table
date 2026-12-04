@@ -26,6 +26,14 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
                 wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                text: qsTr("Many cities are served through Transitous: see transitous.org/sources for its data sources. Map and stop information © OpenStreetMap contributors, openstreetmap.org/copyright.")
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 text: "MIT License" + "\n\n"
                       + "Copyright (c) 2026 van-ess0" + "\n\n"

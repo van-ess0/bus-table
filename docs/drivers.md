@@ -23,7 +23,7 @@ tools/check.sh
 
 Commit your folder and the two regenerated lists (`drivers/index.js`,
 `tests/fixtures_index.js`). If those conflict with another pull request, run
-`tools/drivers.py index` again.
+`tools/drivers.py index` again. Add your city to the [list of cities](cities.md).
 
 ## Protocol, version 1
 
@@ -64,7 +64,7 @@ with `abort()`, or nothing if no request is in flight.
 | `ctx.cache` | an object of your own, kept while the app runs (tokens, stop lists) |
 | `ctx.now` | current time, ms since the epoch. Use it instead of `Date.now()` |
 
-[core/util.js](../core/util.js), the only file a driver may import, provides
+[core/util.js](../core/util.js) provides
 `getJson(ctx, request, done)`, `error(kind, message)` and `chain()` for calls
 that need several requests.
 
@@ -86,6 +86,17 @@ Error     = { kind: "...", message: "shown to the user" }
 Error kinds: `network`, `auth`, `config`, `notfound`, `limit`, `server`.
 The app sorts departures, hides past ones and filters by line. Items that break
 these shapes are dropped.
+
+### Cities on Transitous
+
+A city whose timetables [Transitous](https://transitous.org) offers needs no code
+of its own: its driver imports [core/transitous.js](../core/transitous.js) and
+declares the city's name, modes, centre and bounding box; see
+[drivers/dublin](../drivers/dublin/driver.js). Check that the live service
+returns stops and departures for it, and record fixtures. Prefer a direct driver
+where the operator's own API fits the protocol.
+
+Apart from `core/util.js` and `core/transitous.js`, a driver may import nothing.
 
 ## Rules
 

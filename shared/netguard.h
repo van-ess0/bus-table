@@ -1,4 +1,5 @@
-// Keeps a request, and the credentials in its headers, on the server it was sent to.
+// Keeps a request, and the credentials in its headers, on the server it was sent to,
+// and tells Transitous who is asking.
 // Used by both applications. Builds with Qt 5.6 (Sailfish OS) and Qt 6.
 #pragma once
 
@@ -34,6 +35,12 @@ class GuardedNetworkAccessManager : public QNetworkAccessManager
             if (!sameOrigin(QUrl(QString::fromLatin1(origin)), request.url()))
                 request.setUrl(QUrl()); // fails without contacting anyone
         }
+        // The usage policy of Transitous asks for the app, its version and a contact,
+        // which XMLHttpRequest does not let a script set.
+        if (request.url().host() == QLatin1String("api.transitous.org"))
+            request.setHeader(
+                QNetworkRequest::UserAgentHeader,
+                QStringLiteral("bustable/0.1.0 (https://github.com/van-ess0/bus-table)"));
         return QNetworkAccessManager::createRequest(operation, request, data);
     }
 

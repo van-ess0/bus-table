@@ -3,8 +3,9 @@
 [![checks](https://github.com/van-ess0/bus-table/actions/workflows/tests.yml/badge.svg)](https://github.com/van-ess0/bus-table/actions/workflows/tests.yml)
 [![build](https://github.com/van-ess0/bus-table/actions/workflows/build.yml/badge.svg)](https://github.com/van-ess0/bus-table/actions/workflows/build.yml)
 
-Departure boards for the stops you choose. Cities are drivers; Berlin
-(bus, tram, U-Bahn, S-Bahn, trains) and Madrid (EMT buses) are included.
+Departure boards for the stops you choose. Cities are drivers; see
+[the list of cities](docs/cities.md) for what is included, which ones need your
+own account, and what is still missing.
 
 | Platform | State |
 |---|---|
@@ -15,7 +16,7 @@ Departure boards for the stops you choose. Cities are drivers; Berlin
 ## Layout
 
 - `core/` driver protocol and registry, shared logic, storage (no UI)
-- `drivers/` one folder per city, see [docs/drivers.md](docs/drivers.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
+- `drivers/` one folder per city ([list](docs/cities.md)), see [docs/drivers.md](docs/drivers.md) and [CONTRIBUTING.md](CONTRIBUTING.md)
 - `app/` Qt 6 Quick Controls UI for Android and iOS
 - `sailfish/` Silica UI for Sailfish OS; `harbour-bustable.pro` and `rpm/` build it
 - `tests/` offline tests
@@ -95,18 +96,6 @@ gitleaks, cmake, ninja, clang-format, clang-tidy and Qt 6; `QMLLINT` and
 `QMLTESTRUNNER` override the Qt tool paths, which default to Arch Linux's. Coverage needs Node 24 or newer and measures the JavaScript in `core/` and
 `drivers/`; the QML screens are not covered. The Silica screens are not linted
 either, because Silica only exists in the Sailfish SDK.
-
-## Madrid
-
-Needs a free account at <https://mobilitylabs.emtmadrid.es>, entered under
-Cities. The password is stored unencrypted in the app's private storage, so use
-one you do not use elsewhere. Data: [Powered by EMT de Madrid](https://www.emtmadrid.es).
-
-## Berlin
-
-Uses [v6.bvg.transport.rest](https://v6.bvg.transport.rest/), a community-run
-service, not an official BVG one. It limits request rates and may change or
-disappear.
 
 ## Icons
 
