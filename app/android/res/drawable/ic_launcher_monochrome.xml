@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original artwork for Bus Table, MIT licensed like the rest of the project. -->
+<!-- Themed icon (Android 13+): the launcher tints it, only the alpha matters. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Coordinates below are those of design/icon-motif.svg (1024 canvas),
+         scaled so that everything stays inside the 66 dp safe zone circle. -->
+    <group
+        android:scaleX="0.08"
+        android:scaleY="0.08"
+        android:translateX="8.76"
+        android:translateY="12.44">
+        <path
+            android:strokeColor="#ffffff"
+            android:strokeWidth="30"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M372,176H612M492,176L428,244L492,300" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M318,794H402V824A28,28 0 0 1 374,852H346A28,28 0 0 1 318,824Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M582,811.6V824A28,28 0 0 0 610,852H624.1A163,163 0 0 1 582,811.6Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:fillType="evenOdd"
+            android:pathData="M352,286H632A104,104 0 0 1 736,390V554.5A163,163 0 0 0 680,556.6V458A42,42 0 0 0 638,416H346A42,42 0 0 0 304,458V580A42,42 0 0 0 346,622H580.8A163,163 0 0 0 570.9,794H352A104,104 0 0 1 248,690V390A104,104 0 0 1 352,286ZM408,330H576A26,26 0 0 1 602,356V356A26,26 0 0 1 576,382H408A26,26 0 0 1 382,356V356A26,26 0 0 1 408,330ZM310,708A34,34 0 1 1 378,708A34,34 0 1 1 310,708ZM436,692H520A16,16 0 0 1 536,708V708A16,16 0 0 1 520,724H436A16,16 0 0 1 420,708V708A16,16 0 0 1 436,692Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:fillType="evenOdd"
+            android:pathData="M581,716A133,133 0 1 1 847,716A133,133 0 1 1 581,716ZM729,640V707.4L779.59,737.06A15,15 0 0 1 764.41,762.94L706.41,728.94A15,15 0 0 1 699,716V640A15,15 0 0 1 729,640Z" />
+    </group>
+</vector>

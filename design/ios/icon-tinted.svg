@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bus Table iOS app icon, tinted appearance: grayscale, transparent; the system applies the colour.
+     Drawn from ../icon-motif.svg (original artwork, MIT licensed). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- the motif, scaled and optically centred for the iOS icon grid -->
+  <g transform="translate(512 512) scale(1.08) translate(-548 -520)">
+    <!-- pantograph -->
+    <path d="M372 176H612M492 176L428 244L492 300" fill="none" stroke="#bdbdbd" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- wheels -->
+    <rect x="318" y="756" width="84" height="96" rx="28" fill="#6e6e6e"/>
+    <rect x="582" y="756" width="84" height="96" rx="28" fill="#6e6e6e"/>
+    <!-- body -->
+    <rect x="248" y="286" width="488" height="508" rx="104" fill="#ececec"/>
+    <!-- destination sign -->
+    <rect x="382" y="330" width="220" height="52" rx="26" fill="#999999"/>
+    <!-- windscreen -->
+    <rect x="304" y="416" width="376" height="206" rx="42" fill="#383838"/>
+    <path d="M352 622L486 416H562L428 622Z" fill="#8a8a8a" opacity="0.55"/>
+    <!-- headlights and stripe -->
+    <circle cx="344" cy="708" r="34" fill="#6e6e6e"/>
+    <rect x="420" y="692" width="116" height="32" rx="16" fill="#aaaaaa"/>
+    <!-- clock -->
+    <circle cx="714" cy="716" r="148" fill="#cacaca" stroke="#2e2e2e" stroke-width="30"/>
+    <path d="M714 640V716L772 750" fill="none" stroke="#1c1c1c" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

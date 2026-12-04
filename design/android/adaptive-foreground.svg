@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android adaptive icon, foreground layer (108 dp).
+     Original artwork for Bus Table, MIT licensed like the rest of the project. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
+<g transform="translate(8.76 12.44) scale(0.08)">
+<path d="M372,176H612M492,176L428,244L492,300" fill="none" stroke="#ffb300" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M346,756H374A28,28 0 0 1 402,784V824A28,28 0 0 1 374,852H346A28,28 0 0 1 318,824V784A28,28 0 0 1 346,756Z" fill="#263238"/>
+<path d="M610,756H638A28,28 0 0 1 666,784V824A28,28 0 0 1 638,852H610A28,28 0 0 1 582,824V784A28,28 0 0 1 610,756Z" fill="#263238"/>
+<path d="M352,286H632A104,104 0 0 1 736,390V690A104,104 0 0 1 632,794H352A104,104 0 0 1 248,690V390A104,104 0 0 1 352,286Z" fill="#ffffff"/>
+<path d="M408,330H576A26,26 0 0 1 602,356V356A26,26 0 0 1 576,382H408A26,26 0 0 1 382,356V356A26,26 0 0 1 408,330Z" fill="#ffb300"/>
+<path d="M346,416H638A42,42 0 0 1 680,458V580A42,42 0 0 1 638,622H346A42,42 0 0 1 304,580V458A42,42 0 0 1 346,416Z" fill="#004d40"/>
+<path d="M352,622L486,416H562L428,622Z" fill="#26a69a" fill-opacity="0.55"/>
+<path d="M310,708A34,34 0 1 1 378,708A34,34 0 1 1 310,708Z" fill="#ff7043"/>
+<path d="M436,692H520A16,16 0 0 1 536,708V708A16,16 0 0 1 520,724H436A16,16 0 0 1 420,708V708A16,16 0 0 1 436,692Z" fill="#b2dfdb"/>
+<path d="M566,716A148,148 0 1 1 862,716A148,148 0 1 1 566,716Z" fill="#ffb300" stroke="#00695c" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M714,640V716L772,750" fill="none" stroke="#263238" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

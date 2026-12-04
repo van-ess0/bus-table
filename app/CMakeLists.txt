@@ -39,4 +39,14 @@ set_target_properties(bustable PROPERTIES
     QT_ANDROID_APP_NAME "Bus Table"
     QT_ANDROID_VERSION_NAME ${PROJECT_VERSION}
     QT_ANDROID_VERSION_CODE 1
-    QT_QML_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
+    QT_QML_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR}
+    QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android
+    QT_ANDROID_APP_ICON "@mipmap/ic_launcher")
+
+# iOS app icon: an asset catalog that Xcode compiles into the bundle.
+if(IOS)
+    set(IOS_ASSET_CATALOG ${CMAKE_CURRENT_SOURCE_DIR}/ios/Assets.xcassets)
+    target_sources(bustable PRIVATE ${IOS_ASSET_CATALOG})
+    set_source_files_properties(${IOS_ASSET_CATALOG} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(bustable PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon)
+endif()

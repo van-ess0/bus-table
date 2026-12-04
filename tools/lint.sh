@@ -13,7 +13,7 @@ step "ruff"
 ruff check tools
 ruff format --check tools
 step "shellcheck"
-shellcheck tools/*.sh
+shellcheck tools/*.sh design/ios/*.sh
 step "eslint"
 eslint --max-warnings 0 .
 step "qmllint"

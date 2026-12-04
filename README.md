@@ -79,6 +79,19 @@ either, because Silica only exists in the Sailfish SDK.
 Needs a free account at <https://mobilitylabs.emtmadrid.es>, entered under
 Cities. The password is stored unencrypted in the app's private storage.
 
+## Icons
+
+The app icons are original artwork drawn for this project (with Claude Code),
+under the same MIT license; no third-party icons or fonts are used. They share
+one motif, [design/icon-motif.svg](design/icon-motif.svg): a tram with a
+departure clock. Platform versions:
+
+| Platform | Used by the build | Sources |
+|---|---|---|
+| Android | `app/android/res/` | `design/android/`, with the 512 px Play Store icon |
+| iOS | `app/ios/Assets.xcassets` | `design/ios/` (`render.sh` redraws the PNGs) |
+| Sailfish OS | `sailfish/icons/` | `sailfish/icons/harbour-bustable.svg` |
+
 ## License
 
 [MIT](LICENSE). Built apps also contain Qt (LGPLv3) and, on Android, OpenSSL
