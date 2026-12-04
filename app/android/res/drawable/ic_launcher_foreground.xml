@@ -7,12 +7,13 @@
     android:viewportHeight="108">
 
     <!-- Coordinates below are those of design/icon-motif.svg (1024 canvas),
-         scaled so that everything stays inside the 66 dp safe zone circle. -->
+         with the tram centred, scaled so that everything stays inside the 66 dp
+         safe zone circle. -->
     <group
-        android:scaleX="0.08"
-        android:scaleY="0.08"
-        android:translateX="8.76"
-        android:translateY="12.44">
+        android:scaleX="0.07"
+        android:scaleY="0.07"
+        android:translateX="19.56"
+        android:translateY="18.545">
         <path
             android:strokeColor="#ffb300"
             android:strokeWidth="30"

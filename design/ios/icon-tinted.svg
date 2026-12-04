@@ -2,8 +2,8 @@
 <!-- Bus Table iOS app icon, tinted appearance: grayscale, transparent; the system applies the colour.
      Drawn from ../icon-motif.svg (original artwork, MIT licensed). -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- the motif, scaled and optically centred for the iOS icon grid -->
-  <g transform="translate(512 512) scale(1.08) translate(-548 -520)">
+  <!-- the motif, scaled for the iOS icon grid, with the tram centred -->
+  <g transform="translate(512 512) scale(1.08) translate(-492 -506.5)">
     <!-- pantograph -->
     <path d="M372 176H612M492 176L428 244L492 300" fill="none" stroke="#bdbdbd" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- wheels -->
