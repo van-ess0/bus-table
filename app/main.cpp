@@ -1,6 +1,39 @@
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQmlNetworkAccessManagerFactory>
 #include <QQuickStyle>
+
+#include "netguard.h"
+
+namespace
+{
+
+class NetworkFactory : public QQmlNetworkAccessManagerFactory
+{
+  public:
+    QNetworkAccessManager *create(QObject *parent) override
+    {
+        return new GuardedNetworkAccessManager(parent);
+    }
+};
+
+// The licenses that have to accompany the app, shown on the About page.
+QString legalTexts()
+{
+    QString all;
+    const auto names = {"THIRD_PARTY_NOTICES.md", "LICENSE", "licenses/LGPL-3.0.txt",
+                        "licenses/GPL-3.0.txt", "licenses/Apache-2.0.txt"};
+    for (const char *name : names) {
+        QFile file(QStringLiteral(":/") + QLatin1String(name));
+        if (file.open(QIODevice::ReadOnly))
+            all += QString::fromUtf8(file.readAll()) + QStringLiteral("\n\n");
+    }
+    return all;
+}
+
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -9,7 +42,10 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("bustable"));
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
+    NetworkFactory network;
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&network);
+    engine.rootContext()->setContextProperty(QStringLiteral("legalTexts"), legalTexts());
     engine.load(QUrl(QStringLiteral("qrc:/app/qml/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

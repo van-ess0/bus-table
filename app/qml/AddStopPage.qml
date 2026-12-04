@@ -111,6 +111,10 @@ AppPage {
                     onClicked: page.add(modelData)
                 }
             }
+            AttributionLabel {
+                providerId: page.city.id
+                Layout.fillWidth: true
+            }
         }
     ]
 }

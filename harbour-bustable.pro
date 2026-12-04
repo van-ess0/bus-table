@@ -11,6 +11,8 @@ PKGCONFIG += sailfishapp
 INCLUDEPATH += /usr/include/sailfishapp
 
 SOURCES += sailfish/src/main.cpp
+HEADERS += shared/netguard.h
+INCLUDEPATH += shared
 
 SHARE = /usr/share/$$TARGET
 
@@ -25,7 +27,10 @@ core.path = $$SHARE
 driverindex.files = drivers/index.js
 driverindex.path = $$SHARE/drivers
 
-INSTALLS += target ui core driverindex
+license.files = LICENSE
+license.path = $$SHARE
+
+INSTALLS += target ui core driverindex license
 
 # Each driver without its test fixtures; the template stays out.
 for(dir, $$list($$files($$PWD/drivers/*))) {

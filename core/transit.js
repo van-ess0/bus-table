@@ -36,7 +36,8 @@ function invoke(driverId, name, args, settings, done, overrides) {
         if (finished)
             return;
         finished = true;
-        done(err || null, result);
+        // Error messages can quote the server.
+        done(err ? Util.error(err.kind, Protocol.plain(err.message)) : null, result);
     }
     function crashed(exception) {
         console.warn("Driver " + driverId + " failed in " + name + ": " + exception);

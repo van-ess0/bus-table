@@ -199,14 +199,9 @@ AppPage {
                     }
                 }
             }
-            Label {
-                readonly property var driver: Registry.get(page.stop.provider)
-                text: (driver ? driver.info.attribution : "")
-                      + (page.updated ? " · " + qsTr("updated %1").arg(Qt.formatTime(new Date(page.updated), "HH:mm:ss")) : "")
-                opacity: 0.5
-                font.pixelSize: 11
-                padding: 8
-                horizontalAlignment: Text.AlignHCenter
+            AttributionLabel {
+                providerId: page.stop.provider
+                suffix: page.updated ? " · " + qsTr("updated %1").arg(Qt.formatTime(new Date(page.updated), "HH:mm:ss")) : ""
                 Layout.fillWidth: true
             }
         }

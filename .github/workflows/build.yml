@@ -14,8 +14,9 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-# Only GitHub's own actions, pinned to commits. Everything else is downloaded
-# from its publisher and pinned by checksum, commit or image digest.
+# Only GitHub's own actions, pinned to commits. Qt, OpenSSL and the Sailfish SDK
+# image are pinned by checksum or digest. The JDK, the Android SDK packages and
+# what Gradle fetches are chosen by version only.
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -29,12 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: KDAB/android_openssl
-          ref: b71f1470962019bd89534a2919f5925f93bc5779
-          path: android_openssl
           persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -52,15 +47,13 @@ jobs:
           tools/fetch-qt.sh ".github/qt/android-$abi.txt" "$qt/android_${abi/arm64-v8a/arm64_v8a}"
       - name: Build the APK
         run: |
-          mkdir -p "$HOME/Android"
-          mv android_openssl "$HOME/Android/"
           # The runner presets this to another NDK.
           export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          tools/build-openssl-android.sh '${{ matrix.abi }}'
           QT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" tools/build-android.sh '${{ matrix.abi }}'
           mkdir -p dist
-          apk=$(find 'build/android-${{ matrix.abi }}/android-build' -name '*-debug.apk' | head -n 1)
-          cp "$apk" 'dist/bustable-${{ matrix.abi }}-debug.apk'
+          cp 'build/android-${{ matrix.abi }}/bustable-${{ matrix.abi }}.apk' dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-${{ matrix.abi }}

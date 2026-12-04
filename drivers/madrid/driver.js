@@ -17,7 +17,8 @@ var info = {
     modes: ["bus"],
     hosts: ["openapi.emtmadrid.es"],
     website: "https://mobilitylabs.emtmadrid.es",
-    attribution: "Data: EMT Madrid MobilityLabs",
+    attribution: "Powered by EMT de Madrid",
+    attributionUrl: "https://www.emtmadrid.es",
     searchHint: "Stop number or name",
     help: "Create a free account at mobilitylabs.emtmadrid.es and enter its e-mail and password.",
     configFields: [

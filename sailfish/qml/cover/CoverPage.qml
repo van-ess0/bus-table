@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
+import "../../../core/registry.js" as Registry
 
 // The next departures of the stop last on screen.
 CoverBackground {
@@ -51,6 +52,26 @@ CoverBackground {
                     text: cover.board.countdown(modelData)
                 }
             }
+        }
+    }
+
+    // Required next to the data by some providers.
+    Label {
+        anchors {
+            bottom: parent.bottom
+            bottomMargin: Theme.itemSizeSmall
+            left: parent.left
+            right: parent.right
+            margins: Theme.paddingMedium
+        }
+        visible: cover.board.stop !== null
+        wrapMode: Text.Wrap
+        horizontalAlignment: Text.AlignHCenter
+        font.pixelSize: Theme.fontSizeTiny * 0.8
+        color: Theme.secondaryColor
+        text: {
+            var driver = cover.board.stop ? Registry.get(cover.board.stop.provider) : null
+            return driver ? driver.info.attribution : ""
         }
     }
 

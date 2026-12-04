@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../../../core"
+import "../components"
 import "../../../core/store.js" as Store
 import "../../../core/registry.js" as Registry
 import "../../../core/transit.js" as Transit
@@ -154,6 +155,11 @@ Page {
                     text: modelData.detail
                 }
             }
+        }
+
+        footer: Attribution {
+            width: parent.width
+            providerId: page.city.id
         }
 
         VerticalScrollDecorator { }

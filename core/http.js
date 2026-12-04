@@ -17,6 +17,10 @@ function request(options, done) {
     var headers = options.headers || {};
     for (var name in headers)
         xhr.setRequestHeader(name, headers[name]);
+    // Redirects must not leave this server; shared/netguard.h enforces it.
+    var origin = /^[a-z]+:\/\/[^\/?#]+/i.exec(options.url);
+    if (origin)
+        xhr.setRequestHeader("X-Bustable-Origin", origin[0]);
     if (options.body !== undefined) {
         xhr.setRequestHeader("Content-Type", "application/json");
         xhr.send(JSON.stringify(options.body));

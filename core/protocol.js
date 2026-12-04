@@ -82,14 +82,31 @@ function validateDeparture(d) {
     return problems;
 }
 
+// Text from a server must not be taken for rich text, which could load remote
+// images. Nothing is rich text without a "<".
+function plain(text) {
+    return String(text).replace(/</g, "\u2039");
+}
+
+// A copy of a result with its displayed texts made plain.
+function plainItem(item) {
+    var copy = {};
+    for (var key in item) {
+        var shown = ["name", "detail", "line", "direction", "platform"].indexOf(key) !== -1;
+        copy[key] = shown ? plain(item[key]) : item[key];
+    }
+    return copy;
+}
+
 // Drops items that break the protocol, so that one bad entry cannot break a screen.
+// What remains has its texts made plain.
 function keepValid(list, validate, driverId) {
     return list.filter(function (item) {
         var problems = validate(item);
         if (problems.length)
             console.warn("Driver " + driverId + " returned an invalid item: " + problems.join("; "));
         return problems.length === 0;
-    });
+    }).map(plainItem);
 }
 
 // Drivers may only use HTTPS, and only towards the hosts they declare.

@@ -6,6 +6,6 @@ Exec=harbour-bustable
 Name=Bus Table
 
 [X-Sailjail]
-OrganizationName=io.github.vaness0
+OrganizationName=io.github.van_ess0
 ApplicationName=harbour-bustable
 Permissions=Internet

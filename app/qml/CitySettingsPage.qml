@@ -75,6 +75,14 @@ AppPage {
                         inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                     }
                 }
+                Label {
+                    text: qsTr("The account is stored unencrypted on this device. Use a password you do not use anywhere else.")
+                    visible: !!page.driver && page.driver.info.configFields.length > 0
+                    opacity: 0.7
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
                 Button {
                     text: qsTr("Save")
                     highlighted: true

@@ -86,6 +86,15 @@ test("requests to undeclared hosts or without HTTPS are refused", () => {
     assert.equal(net.requests.length, 0);
 });
 
+test("text from a server cannot become rich text", () => {
+    const stop = { id: "<1", name: "<img src=x>", detail: "a<b" };
+    const [kept] = protocol.keepValid([stop], protocol.validateStop, "berlin");
+    assert.deepEqual(kept, { id: "<1", name: "\u2039img src=x>", detail: "a\u2039b" });
+    const net = network([[200, { code: "99", description: "<img src=x>" }]]);
+    const out = run((done) => transit.checkSettings("madrid", account, done, { http: net.http }));
+    assert.ok(!out.error.message.includes("<"));
+});
+
 test("incomplete declarations and results are described", () => {
     assert.deepEqual(protocol.validateDriver(null), ['no "info" object']);
     assert.ok(protocol.validateDriver({ info: {} }).length > 8);
@@ -214,6 +223,11 @@ test("the HTTP wrapper sends requests and reports their outcome", () => {
     last.onreadystatechange();
     last.finish(200, "ok");
     assert.deepEqual(results.pop(), [null, 200, "ok"]);
+
+    http.request({ url: "https://api.example:8443/path?q=1" }, done);
+    assert.deepEqual(last.headers, { "X-Bustable-Origin": "https://api.example:8443" });
+    last.finish(200, "ok");
+    results.pop();
 
     http.request({ url: "u" }, done);
     assert.equal(last.method, "GET");

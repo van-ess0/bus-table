@@ -38,7 +38,8 @@ Commit your folder and the two regenerated lists (`drivers/index.js`,
 | `modes` | what the service covers: `bus`, `tram`, `subway`, `suburban`, `train`, `ferry` |
 | `hosts` | every host name the driver requests; others are refused |
 | `website` | the service or its developer portal |
-| `attribution` | shown under the timetable; follow the data licence |
+| `attribution` | shown with search results and timetables, in the wording the data licence asks for |
+| `attributionUrl` | optional HTTPS page the attribution links to |
 | `searchHint` | placeholder of the search field |
 | `help` | optional, shown on the account screen |
 | `configFields` | account settings: `{ key, label, secret, required }`, or `[]` |

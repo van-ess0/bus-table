@@ -1,7 +1,6 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
-import "../../../core/registry.js" as Registry
 
 Page {
     id: page
@@ -22,14 +21,6 @@ Page {
             rows.remove(rows.count - 1)
         while (rows.count < wanted)
             rows.append({})
-    }
-
-    function attribution() {
-        var driver = Registry.get(stop.provider)
-        var text = driver ? driver.info.attribution : ""
-        if (board.updated)
-            text += " · " + qsTr("updated %1").arg(Qt.formatTime(new Date(board.updated), "HH:mm:ss"))
-        return text
     }
 
     function details(departure) {
@@ -177,16 +168,12 @@ Page {
             }
         }
 
-        footer: Label {
-            x: Theme.horizontalPageMargin
-            width: parent.width - 2 * x
-            height: implicitHeight + 2 * Theme.paddingMedium
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            font.pixelSize: Theme.fontSizeTiny
-            color: Theme.secondaryColor
-            text: page.stop ? page.attribution() : ""
+        footer: Attribution {
+            width: parent.width
+            providerId: page.stop ? page.stop.provider : ""
+            suffix: page.board.updated
+                    ? " \u00b7 " + qsTr("updated %1").arg(Qt.formatTime(new Date(page.board.updated), "HH:mm:ss"))
+                    : ""
         }
 
         ViewPlaceholder {

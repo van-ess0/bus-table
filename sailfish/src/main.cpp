@@ -7,6 +7,8 @@
 
 #include <sailfishapp.h>
 
+#include "netguard.h"
+
 namespace
 {
 
@@ -18,7 +20,7 @@ class AlwaysTryingNetworkFactory : public QQmlNetworkAccessManagerFactory
   public:
     QNetworkAccessManager *create(QObject *parent) override
     {
-        auto *manager = new QNetworkAccessManager(parent);
+        auto *manager = new GuardedNetworkAccessManager(parent);
         manager->setNetworkAccessible(QNetworkAccessManager::Accessible);
         QObject::connect(manager, &QNetworkAccessManager::networkAccessibleChanged, manager,
                          [manager](QNetworkAccessManager::NetworkAccessibility accessible) {
@@ -36,7 +38,7 @@ int main(int argc, char *argv[])
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     // Must match the [X-Sailjail] section of the .desktop file: these decide
     // the data path the sandbox allows.
-    app->setOrganizationName(QStringLiteral("io.github.vaness0"));
+    app->setOrganizationName(QStringLiteral("io.github.van_ess0"));
     app->setApplicationName(QStringLiteral("harbour-bustable"));
 
     AlwaysTryingNetworkFactory network;

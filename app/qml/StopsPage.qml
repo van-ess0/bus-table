@@ -18,6 +18,10 @@ AppPage {
     Component.onCompleted: reload()
 
     ToolButton {
+        text: qsTr("About")
+        onClicked: page.StackView.view.push(Qt.resolvedUrl("AboutPage.qml"))
+    }
+    ToolButton {
         text: qsTr("Cities")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("CitiesPage.qml"))
     }
