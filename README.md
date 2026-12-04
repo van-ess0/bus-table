@@ -55,8 +55,8 @@ The [build workflow](.github/workflows/build.yml) attaches to every run:
 
 It needs no secrets. It uses only GitHub's own actions, pinned to commits; Qt
 comes from download.qt.io and is checked against `.github/qt/`, android_openssl
-is pinned to a commit, and the Sailfish build runs in the community Platform SDK
-image [coderus/sailfishos-platform-sdk](https://hub.docker.com/r/coderus/sailfishos-platform-sdk),
+is pinned to a commit, and the Sailfish builds run in the community Platform SDK
+images [coderus/sailfishos-platform-sdk-<arch>](https://hub.docker.com/u/coderus),
 pinned by digest.
 
 ## Desktop build and checks

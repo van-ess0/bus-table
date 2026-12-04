@@ -105,13 +105,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [aarch64, armv7hl, i486]
+        # The community-maintained Platform SDK images, one per architecture
+        # (coderus/sailfishos-platform-sdk-<arch>, tag 5.1.0.11): the image with
+        # every target does not fit a runner's disk. Run directly and pinned by
+        # digest; change the digests together with RELEASE.
+        include:
+          - arch: aarch64
+            digest: sha256:5ef805767de26bbf8fb98ee61ecc94dec30e033bc90f2635f9b3ebe171a826a1
+          - arch: armv7hl
+            digest: sha256:55b8cac75b87c76121cbfc2aa2cf0f2f8870a1f18f512f2ca479fa097e19fa68
+          - arch: i486
+            digest: sha256:b28a4203553cb48f4b7ff7f4db923967436ac7d6172566bbe2b550e8a6948402
     env:
       ARCH: ${{ matrix.arch }}
       RELEASE: 5.1.0.11
-      # The community-maintained Platform SDK image (coderus/sailfishos-platform-sdk,
-      # tag 5.1.0.11), run directly and pinned by digest. Change both together.
-      IMAGE: coderus/sailfishos-platform-sdk@sha256:31ba115546972af3630f4690acc204a4e09701358ae39be1883ca70e0eadda86
+      IMAGE: coderus/sailfishos-platform-sdk-${{ matrix.arch }}@${{ matrix.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
