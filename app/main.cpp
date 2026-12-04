@@ -40,6 +40,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("bustable"));
     app.setApplicationName(QStringLiteral("bustable"));
+    app.setApplicationVersion(QStringLiteral(APP_VERSION));
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
     NetworkFactory network;

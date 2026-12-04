@@ -1,7 +1,7 @@
 Name:       harbour-bustable
 
 Summary:    Departure boards for the stops you choose
-Version:    0.1.0
+Version:    0.1
 Release:    1
 Group:      Qt/Qt
 License:    MIT
@@ -17,8 +17,8 @@ BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  desktop-file-utils
 
 %description
-Live departures for bus, tram and train stops. Cities are added as drivers;
-Berlin and Madrid (EMT buses) are included.
+Departures for bus, tram and train stops in European cities. Cities are added
+as drivers.
 
 
 %prep

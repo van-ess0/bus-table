@@ -3,6 +3,7 @@
 // Used by both applications. Builds with Qt 5.6 (Sailfish OS) and Qt 6.
 #pragma once
 
+#include <QCoreApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -38,9 +39,9 @@ class GuardedNetworkAccessManager : public QNetworkAccessManager
         // The usage policy of Transitous asks for the app, its version and a contact,
         // which XMLHttpRequest does not let a script set.
         if (request.url().host() == QLatin1String("api.transitous.org"))
-            request.setHeader(
-                QNetworkRequest::UserAgentHeader,
-                QStringLiteral("bustable/0.1.0 (https://github.com/van-ess0/bus-table)"));
+            request.setHeader(QNetworkRequest::UserAgentHeader,
+                              QStringLiteral("bustable/%1 (https://github.com/van-ess0/bus-table)")
+                                  .arg(QCoreApplication::applicationVersion()));
         return QNetworkAccessManager::createRequest(operation, request, data);
     }
 

@@ -40,6 +40,7 @@ int main(int argc, char *argv[])
     // the data path the sandbox allows.
     app->setOrganizationName(QStringLiteral("io.github.van_ess0"));
     app->setApplicationName(QStringLiteral("harbour-bustable"));
+    app->setApplicationVersion(QStringLiteral(APP_VERSION));
 
     AlwaysTryingNetworkFactory network;
     QScopedPointer<QQuickView> view(SailfishApp::createView());

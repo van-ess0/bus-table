@@ -19,6 +19,17 @@ AppPage {
         clip: true
         spacing: 12
         model: page.paragraphs
+        header: Column {
+            width: ListView.view.width
+            bottomPadding: 12
+            spacing: 4
+            Label { text: qsTr("Bus Table %1").arg(Qt.application.version); font.pixelSize: 18 }
+            Button {
+                text: qsTr("Source code on GitHub")
+                flat: true
+                onClicked: Qt.openUrlExternally("https://github.com/van-ess0/bus-table")
+            }
+        }
         delegate: Label {
             required property string modelData
             width: ListView.view.width

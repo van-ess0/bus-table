@@ -16,6 +16,20 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
+                color: Theme.highlightColor
+                text: qsTr("Bus Table %1").arg(Qt.application.version)
+            }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                text: qsTr("Source code on GitHub")
+                onClicked: Qt.openUrlExternally("https://github.com/van-ess0/bus-table")
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor

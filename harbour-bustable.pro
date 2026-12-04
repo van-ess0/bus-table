@@ -14,6 +14,10 @@ SOURCES += sailfish/src/main.cpp
 HEADERS += shared/netguard.h
 INCLUDEPATH += shared
 
+# The spec is the one place the Sailfish version is written.
+APP_VERSION = $$system(sed -n \'s/^Version: *//p\' $$shell_quote($$PWD/rpm/harbour-bustable.spec))
+DEFINES += APP_VERSION=\\\"$$APP_VERSION\\\"
+
 SHARE = /usr/share/$$TARGET
 
 target.path = /usr/bin
