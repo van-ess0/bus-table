@@ -36,10 +36,11 @@ ApplicationWindow {
     // foldable phones when open. It changes while the app runs.
     readonly property bool wide: width >= 600
     // The list pane's width, and so where the dividing line falls. The list
-    // stays narrow to give the timetable the room. No API says whether a
-    // foldable is half open (the iPhone Duo reports the same screen open and
-    // half open), so the line is not centred on the hinge.
-    readonly property int split: wide ? 380 : width
+    // stays narrow to give the timetable the room, and never takes more than
+    // half. No API says whether a foldable is half open (the iPhone Duo reports
+    // the same screen open and half open), so the line is not centred on the
+    // hinge.
+    readonly property int split: wide ? Math.min(380, Math.round(width / 2)) : width
     // The stop whose timetable is in the right pane, or null.
     property var shown: null
     // Whether the user chose it, rather than the app filling an empty pane.
@@ -168,6 +169,15 @@ ApplicationWindow {
             clip: true
         }
 
+        // A bar for the buttons while the right pane has no page to bring one.
+        // Their white would not show on the bare pane; iOS draws them blue.
+        ToolBar {
+            visible: window.wide && detail.depth === 0 && !stopList.glassy
+            x: detail.x
+            width: detail.width
+            height: stopList.barContentHeight
+        }
+
         // Refresh, About and Cities. With a strip at the right of the screen (the
         // status area of a foldable) they go in it, under the clock and signal
         // icons: About at the top, Cities in the middle, Refresh by the thumb.
@@ -195,7 +205,7 @@ ApplicationWindow {
                                   : citiesButton.x - width
                 y: sideItem.strip ? 176 : sideItem.SafeArea.margins.top
                 width: sideItem.strip ? sideItem.stripWidth : implicitWidth
-                height: sideItem.strip ? sideItem.button : ((detail.currentItem as AppPage)?.barContentHeight ?? 48)
+                height: sideItem.strip ? sideItem.button : stopList.barContentHeight
                 contentItem: Item {
                     implicitWidth: 44
                     implicitHeight: 44

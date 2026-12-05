@@ -20,7 +20,9 @@ Page {
     readonly property real clearBottom: SafeArea.margins.bottom
     // Height of the bar without the status area, so that a bar of the window can
     // line up with this one.
-    readonly property real barContentHeight: glassy ? 44 : classicBar.implicitHeight
+    // The same on every page, with buttons in the bar or without: a 44 point
+    // icon and the button's padding make the Material bar 56 high.
+    readonly property real barContentHeight: glassy ? 44 : 56
     // Room at the right end of the bar that something else covers.
     property real trailingInset: 0
     readonly property color errorColor: glassy ? "#ff3b30" : "#f44336"
@@ -28,7 +30,7 @@ Page {
     header: ToolBar {
         id: classicBar
         visible: !page.glassy
-        height: page.glassy ? 0 : implicitHeight
+        height: page.glassy ? 0 : page.barContentHeight
     }
 
     // What the bar shows, in whichever bar is used.
