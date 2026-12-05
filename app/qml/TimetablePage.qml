@@ -12,6 +12,8 @@ import "../../core/transit.js" as Transit
 AppPage {
     id: page
     property var stop
+    // The saved stop changed: its line filter.
+    signal changed
     title: stop.name
 
     property var departures: []
@@ -60,6 +62,7 @@ AppPage {
         selected = chosen
         stop = { provider: stop.provider, id: stop.id, name: stop.name, lines: chosen }
         Store.saveStop(stop)
+        changed()
     }
 
     onInFrontChanged: if (inFront) refresh()

@@ -69,7 +69,9 @@ jobs:
           if-no-files-found: error
 
   ios:
-    runs-on: macos-26
+    # Xcode 27.1: apps built with an older iOS SDK do not fill the inner screen
+    # of the foldable iPhone.
+    runs-on: xcode-27
     env:
       QT_VERSION: 6.12.1
     steps:

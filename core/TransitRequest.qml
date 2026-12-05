@@ -34,6 +34,9 @@ Item {
         _finish();
     }
 
+    // A page can go away, on folding for one, with a request on its way.
+    Component.onDestruction: if (_handle && busy) _handle.abort()
+
     function _finish() {
         watchdog.stop();
         busy = false;

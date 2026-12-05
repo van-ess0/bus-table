@@ -11,8 +11,12 @@ AppPage {
     title: qsTr("My stops")
 
     property var stops: []
+    // The stop shown beside the list, on wide screens.
+    property var selected: null
+    signal opened(var stop)
+    signal removed(var stop)
+    signal addRequested
     function reload() { stops = Store.stops() }
-    function open(stop) { StackView.view.push(Qt.resolvedUrl("TimetablePage.qml"), { stop: stop }) }
 
     StackView.onActivating: reload()
     Component.onCompleted: reload()
@@ -35,7 +39,9 @@ AppPage {
                 id: row
                 required property var modelData
                 width: ListView.view.width
-                onClicked: page.open(modelData)
+                highlighted: !!page.selected && page.selected.provider === modelData.provider
+                             && page.selected.id === modelData.id
+                onClicked: page.opened(modelData)
                 contentItem: RowLayout {
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -84,7 +90,7 @@ AppPage {
             font.pixelSize: 28
             highlighted: true
             Accessible.name: qsTr("Add stop")
-            onClicked: page.StackView.view.push(Qt.resolvedUrl("AddStopPage.qml"))
+            onClicked: page.addRequested()
         },
         Dialog {
             id: removeDialog
@@ -102,6 +108,7 @@ AppPage {
             onAccepted: {
                 Store.removeStop(stop.provider, stop.id)
                 page.reload()
+                page.removed(stop)
             }
         }
     ]

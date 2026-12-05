@@ -14,6 +14,13 @@ own account, and what is still missing. Android and iOS have
 | Sailfish OS | native Silica UI with a cover, RPM |
 | iOS | the `app/` UI; builds, unsigned |
 
+## Tablets and foldables
+
+From 600 points of width, on tablets and on foldable phones when open, the Android
+and iOS app shows the stop list on the left and the timetable on the right.
+On iPhone Duo this needs a build with the iOS 27.1 SDK (Xcode 27.1), as CI makes;
+older SDKs run apps in a narrow window there.
+
 ## Layout
 
 - `core/` driver protocol and registry, shared logic, storage (no UI)

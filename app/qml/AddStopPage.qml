@@ -18,6 +18,8 @@ AppPage {
     property var results: []
     property string message: ""
     property bool needsSetup: false
+    // A stop was picked from the results, and is saved.
+    signal added(var stop)
 
     function refreshSetup() {
         needsSetup = Transit.missingSettings(city.id, Store.settings(city.id)).length > 0
@@ -48,7 +50,7 @@ AppPage {
             Store.saveStop(stop)
         else
             stop = saved[existing]
-        StackView.view.replace(page, Qt.resolvedUrl("TimetablePage.qml"), { stop: stop })
+        added(stop)
     }
 
     StackView.onActivating: {
