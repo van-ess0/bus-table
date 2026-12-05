@@ -1,7 +1,7 @@
 Name:       harbour-bustable
 
 Summary:    Departure boards for the stops you choose
-Version:    0.1
+Version:    0.2
 Release:    1
 Group:      Qt/Qt
 License:    MIT

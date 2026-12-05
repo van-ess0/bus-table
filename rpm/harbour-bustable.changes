@@ -1,2 +1,9 @@
+* Sat Dec 05 2026 van-ess0 <https://github.com/van-ess0> 0.2-1
+- Favorite cities: only they are listed when adding a stop.
+- Helsinki: stops split by platform can be saved as one.
+- Account details are kept encrypted in Sailfish Secrets.
+- The cover refreshes and cycles through saved stops.
+- Licenses page and setup guides for cities that need an account.
+
 * Fri Dec 04 2026 van-ess0 <https://github.com/van-ess0> 0.1-1
 - First release: departures for Berlin and Madrid (EMT buses).
