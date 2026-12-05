@@ -135,6 +135,22 @@ AppPage {
                 Layout.fillHeight: true
                 clip: true
                 model: page.visibleDepartures
+                // Pulling the list down past its top and letting go refreshes,
+                // with departures in it or not.
+                readonly property real pull: Math.max(0, originY - contentY)
+                readonly property real pullEnough: 64
+                flickableDirection: Flickable.VerticalFlick
+                boundsBehavior: Flickable.DragOverBounds
+                onDragEnded: if (pull >= pullEnough) page.refresh()
+                Label {
+                    // Just above the first row, so that pulling brings it into view.
+                    y: list.pull - height - 16
+                    width: list.width
+                    visible: list.dragging && list.pull > 0
+                    horizontalAlignment: Text.AlignHCenter
+                    opacity: 0.7
+                    text: list.pull >= list.pullEnough ? qsTr("Release to refresh") : qsTr("Pull to refresh")
+                }
                 delegate: ItemDelegate {
                     id: row
                     required property var modelData

@@ -86,6 +86,17 @@ ApplicationWindow {
         }
     }
 
+    // Shows the About or the Cities page. The window's buttons stay in reach
+    // while it is open, so a page already in the stack is returned to instead of
+    // being opened again.
+    function visit(file, matches) {
+        const open = stack.find(matches)
+        if (!open)
+            stack.push(Qt.resolvedUrl(file))
+        else if (open !== stack.currentItem)
+            stack.pop(open)
+    }
+
     // An empty right pane shows the first stop.
     function fill() {
         const saved = Store.stops()
@@ -217,7 +228,7 @@ ApplicationWindow {
                     }
                 }
                 Accessible.name: qsTr("About")
-                onClicked: stack.push(Qt.resolvedUrl("AboutPage.qml"))
+                onClicked: window.visit("AboutPage.qml", (item) => item instanceof AboutPage)
             }
             ToolButton {
                 id: citiesButton
@@ -238,7 +249,7 @@ ApplicationWindow {
                 }
                 font.pixelSize: sideItem.strip ? 34 : 24
                 Accessible.name: qsTr("Cities")
-                onClicked: stack.push(Qt.resolvedUrl("CitiesPage.qml"))
+                onClicked: window.visit("CitiesPage.qml", (item) => item instanceof CitiesPage)
             }
             ToolButton {
                 id: refreshButton
