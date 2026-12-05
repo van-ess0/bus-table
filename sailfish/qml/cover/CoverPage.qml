@@ -10,7 +10,14 @@ CoverBackground {
     property var board
     readonly property bool shown: status === Cover.Active
 
-    onShownChanged: if (shown && board.stop) board.refresh()
+    function update() {
+        board.count()
+        if (board.stop)
+            board.refresh()
+    }
+
+    onShownChanged: if (shown) update()
+    Component.onCompleted: board.count()
 
     Timer {
         interval: 60000
@@ -75,11 +82,24 @@ CoverBackground {
         }
     }
 
+    // With one saved stop there is nothing to move on to.
     CoverActionList {
-        enabled: cover.board.stop !== null
+        enabled: cover.board.saved > 1
         CoverAction {
             iconSource: "image://theme/icon-cover-refresh"
-            onTriggered: cover.board.refresh()
+            onTriggered: cover.board.stop ? cover.board.refresh() : cover.board.next()
+        }
+        CoverAction {
+            iconSource: "image://theme/icon-cover-next"
+            onTriggered: cover.board.next()
+        }
+    }
+
+    CoverActionList {
+        enabled: cover.board.saved <= 1 && (cover.board.saved === 1 || cover.board.stop !== null)
+        CoverAction {
+            iconSource: "image://theme/icon-cover-refresh"
+            onTriggered: cover.board.stop ? cover.board.refresh() : cover.board.next()
         }
     }
 }

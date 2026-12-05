@@ -12,10 +12,12 @@ ApplicationWindow {
     Material.theme: Material.System
     Material.accent: Material.Teal
 
-    // Handed over before any page asks for an account. Set by main.cpp.
+    // Handed over before any page asks for an account, and shared with the home
+    // screen widgets. Set by main.cpp.
     // qmllint disable unqualified
     readonly property bool accountsReady: {
         Store.useVault(secureVault)
+        Store.shareWithWidgets()
         return true
     }
     // qmllint enable unqualified

@@ -5,7 +5,8 @@
 
 Departure boards for the stops you choose. Cities are drivers; see
 [the list of cities](docs/cities.md) for what is included, which ones need your
-own account, and what is still missing.
+own account, and what is still missing. Android and iOS have
+[home screen widgets](docs/widgets.md); on Sailfish OS the app's cover does that.
 
 | Platform | State |
 |---|---|
@@ -20,13 +21,14 @@ own account, and what is still missing.
 - `app/` Qt 6 Quick Controls UI for Android and iOS
 - `sailfish/` Silica UI for Sailfish OS; `harbour-bustable.pro` and `rpm/` build it
 - `tests/` offline tests
+- `tools/bundle.py` makes the script the home screen widgets run
 
 ## Android build
 
 Needs JDK 21, the Android SDK (platform `android-37.0`, build-tools 36.0.0),
 NDK 30.0.16248370, Qt 6.12.1 for Android in `~/Qt`, and a desktop Qt of the same
 version in `/usr` or wherever `QT_HOST_PATH` points. OpenSSL is built once from
-its release archive into `~/Android/openssl`.
+its release archive into `~/Android/openssl`. The build also needs `python3`.
 
 ```sh
 tools/build-openssl-android.sh arm64-v8a

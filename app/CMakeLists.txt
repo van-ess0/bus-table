@@ -57,6 +57,25 @@ target_link_libraries(bustable PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 find_package(Qt6 REQUIRED COMPONENTS QmlLocalStorage)
 target_link_libraries(bustable PRIVATE Qt6::QmlLocalStorage)
 
+# The home screen widgets run core/widget.js outside of Qt, as one script.
+if(ANDROID OR IOS)
+    find_program(PYTHON3 python3 REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+    file(GLOB_RECURSE SCRIPTS CONFIGURE_DEPENDS ${REPO}/core/*.js ${REPO}/drivers/*.js)
+    set(WIDGET_SCRIPT ${CMAKE_CURRENT_BINARY_DIR}/widget/widget.js)
+    execute_process(COMMAND ${PYTHON3} ${REPO}/tools/bundle.py ${WIDGET_SCRIPT} COMMAND_ERROR_IS_FATAL ANY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${REPO}/tools/bundle.py ${SCRIPTS})
+endif()
+
+# The Android package sources, with the widget script among the assets.
+if(ANDROID)
+    set(ANDROID_PACKAGE ${CMAKE_CURRENT_BINARY_DIR}/android-package)
+    file(GLOB_RECURSE PACKAGE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/android/*)
+    file(REMOVE_RECURSE ${ANDROID_PACKAGE})
+    file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/android/ DESTINATION ${ANDROID_PACKAGE})
+    file(COPY ${WIDGET_SCRIPT} DESTINATION ${ANDROID_PACKAGE}/assets)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PACKAGE_FILES})
+endif()
+
 # Qt for Android ships without OpenSSL, which HTTPS needs.
 # tools/build-openssl-android.sh builds it into OPENSSL_ANDROID_DIR.
 if(ANDROID)
@@ -80,7 +99,7 @@ set_target_properties(bustable PROPERTIES
     QT_ANDROID_VERSION_NAME ${APP_VERSION}
     QT_ANDROID_VERSION_CODE 1
     QT_QML_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR}
-    QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android
+    QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_BINARY_DIR}/android-package
     QT_ANDROID_APP_ICON "@mipmap/ic_launcher")
 
 # iOS app icon: an asset catalog that Xcode compiles into the bundle.
@@ -89,4 +108,42 @@ if(IOS)
     target_sources(bustable PRIVATE ${IOS_ASSET_CATALOG})
     set_source_files_properties(${IOS_ASSET_CATALOG} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(bustable PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon)
+endif()
+
+# The home screen widget: a WidgetKit extension in Swift inside the app. It reads
+# the stops and accounts the app puts into a Keychain group the two share.
+if(IOS)
+    enable_language(Swift)
+    # An app group belongs to one developer account: to sign the app with your
+    # own, give both of these your own names.
+    set(BUSTABLE_BUNDLE_ID io.github.van-ess0.bustable CACHE STRING "Bundle identifier")
+    set(BUSTABLE_APP_GROUP group.io.github.van-ess0.bustable CACHE STRING "App group of app and widget")
+    set(ENTITLEMENTS ${CMAKE_CURRENT_BINARY_DIR}/ios/Shared.entitlements)
+    configure_file(ios/Shared.entitlements.in ${ENTITLEMENTS} @ONLY)
+    configure_file(ios/widget/Info.plist.in ${CMAKE_CURRENT_BINARY_DIR}/ios/Widget-Info.plist @ONLY)
+
+    add_executable(bustable_widget MACOSX_BUNDLE
+        ios/widget/BusTableWidget.swift ios/widget/Engine.swift ios/widget/Http.swift
+        ios/widget/Shared.swift ${WIDGET_SCRIPT})
+    set_source_files_properties(${WIDGET_SCRIPT} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(bustable_widget PROPERTIES
+        BUNDLE_EXTENSION appex
+        XCODE_PRODUCT_TYPE com.apple.product-type.app-extension
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/ios/Widget-Info.plist
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${BUSTABLE_BUNDLE_ID}.widget
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS ${ENTITLEMENTS}
+        XCODE_ATTRIBUTE_SWIFT_VERSION 5.0
+        # Widgets that are set up in place need iOS 17.
+        XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET 17.0
+        XCODE_ATTRIBUTE_APPLICATION_EXTENSION_API_ONLY YES
+        XCODE_ATTRIBUTE_SKIP_INSTALL YES
+        XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS
+            "@executable_path/Frameworks @executable_path/../../Frameworks")
+
+    add_dependencies(bustable bustable_widget)
+    target_compile_definitions(bustable PRIVATE APP_GROUP="${BUSTABLE_APP_GROUP}")
+    set_target_properties(bustable PROPERTIES
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${BUSTABLE_BUNDLE_ID}
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS ${ENTITLEMENTS}
+        XCODE_EMBED_APP_EXTENSIONS bustable_widget)
 endif()

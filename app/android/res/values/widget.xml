@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_background">#fafafa</color>
+    <color name="widget_text">#1b1b1b</color>
+    <color name="widget_secondary">#666666</color>
+    <color name="widget_accent">#00796b</color>
+    <color name="widget_late">#b3261e</color>
+
+    <style name="WidgetConfigure" parent="@android:style/Theme.DeviceDefault.Light" />
+
+    <string name="widget_name">Departures</string>
+    <string name="widget_description">Next departures of one of your stops</string>
+    <string name="widget_which">Which stop?</string>
+    <string name="widget_choose">Tap to choose a stop</string>
+    <string name="widget_no_stops">No stops yet. Add one in Bus Table, then come back.</string>
+    <string name="widget_open">Open Bus Table</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_none">No upcoming departures</string>
+    <string name="widget_updated">updated %1$s</string>
+    <string name="widget_timeout">The server did not answer in time</string>
+    <string name="widget_failed">Departures could not be loaded</string>
+</resources>

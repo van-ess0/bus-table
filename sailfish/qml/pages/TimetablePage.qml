@@ -44,7 +44,19 @@ Page {
     Timer { interval: 5000; repeat: true; running: page.inFront; onTriggered: page.board.now = Date.now() }
 
     ListModel { id: rows }
-    Connections { target: page.board; onVisibleDeparturesChanged: page.syncRows() }
+    Connections {
+        target: page.board
+        onVisibleDeparturesChanged: page.syncRows()
+        // The cover can move to another stop: the page on screen follows.
+        onStopChanged: {
+            if (page.status !== PageStatus.Active || !page.board.stop)
+                return
+            if (page.board.stop.id !== page.stop.id || page.board.stop.provider !== page.stop.provider) {
+                page.stop = page.board.stop
+                list.scrolled = false
+            }
+        }
+    }
 
     SilicaListView {
         id: list

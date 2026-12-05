@@ -2,6 +2,7 @@
 
 // Persistent configuration, kept in Qt's LocalStorage (available on all target platforms).
 .import QtQuick.LocalStorage 2.0 as Sql
+.import "registry.js" as Registry
 
 var databaseName = "bustable";
 
@@ -51,6 +52,7 @@ function saveStop(stop) {
     else
         list[i] = stop;
     write("stops", list);
+    publish();
 }
 
 function removeStop(provider, id) {
@@ -59,6 +61,7 @@ function removeStop(provider, id) {
     if (i !== -1) {
         list.splice(i, 1);
         write("stops", list);
+        publish();
     }
 }
 
@@ -85,6 +88,31 @@ function useVault(object) {
 
 function encrypted() {
     return vault !== null;
+}
+
+// Home screen widgets run without the app's database. Where there are widgets,
+// the list of stops is copied into the vault, which they can read, as are the
+// accounts. Ids of drivers cannot contain ":".
+var WIDGET_STOPS = "widget:stops";
+var sharing = false;
+
+function shareWithWidgets() {
+    sharing = true;
+    publish();
+}
+
+function publish() {
+    if (!sharing || vault === null)
+        return;
+    vault.write(WIDGET_STOPS, JSON.stringify(stops().map(function (stop) {
+        // Moves an account that is still in the database to where widgets look.
+        settings(stop.provider);
+        var driver = Registry.get(stop.provider);
+        return {
+            provider: stop.provider, id: stop.id, name: stop.name, lines: stop.lines,
+            city: driver ? driver.info.name : stop.provider
+        };
+    })));
 }
 
 function settings(provider) {

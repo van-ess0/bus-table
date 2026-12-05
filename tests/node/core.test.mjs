@@ -314,3 +314,24 @@ test("accounts move into the encrypted store", () => {
     assert.deepEqual(store.settings("prague"), { apiKey: "new" });
     store.useVault(null);
 });
+
+test("stops are shared with widgets", () => {
+    const saved = new Map();
+    store.write("stops", []);
+    store.saveSettings("prague", account);
+    store.useVault({ read: (name) => saved.get(name) ?? "", write: (name, text) => !!saved.set(name, text) });
+    store.shareWithWidgets();
+    assert.equal(saved.get("widget:stops"), "[]");
+    const stop = { provider: "prague", id: "1", name: "A", lines: ["9"] };
+    store.saveStop(stop);
+    store.saveStop({ provider: "gone", id: "2", name: "B", lines: [] });
+    const shared = JSON.parse(saved.get("widget:stops"));
+    assert.deepEqual(shared[0], { ...stop, city: registry.get("prague").info.name });
+    assert.equal(shared[1].city, "gone");
+    // The widget finds the account next to the list.
+    assert.deepEqual(JSON.parse(saved.get("prague")), account);
+    store.removeStop("gone", "2");
+    store.removeStop("prague", "1");
+    assert.equal(saved.get("widget:stops"), "[]");
+    store.useVault(null);
+});

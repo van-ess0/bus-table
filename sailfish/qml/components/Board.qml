@@ -16,6 +16,8 @@ Item {
     property double now: Date.now()
     property double updated: 0
     readonly property alias busy: request.busy
+    // How many stops are saved, as of the last count().
+    property int saved: 0
 
     readonly property var visibleDepartures: Transit.filterByLines(departures, selected)
     readonly property var lines: Transit.filterChoices(departures, selected, pinned)
@@ -61,6 +63,20 @@ Item {
                 board.updated = board.now
             }
         })
+    }
+
+    function count() { saved = Store.stops().length }
+
+    // Moves to the next saved stop, after the last one to the first. With no
+    // stop yet, it starts at the first.
+    function next() {
+        var list = Store.stops()
+        saved = list.length
+        if (list.length === 0)
+            return
+        var current = stop ? Store.indexOfStop(list, stop.provider, stop.id) : -1
+        show(list[(current + 1) % list.length])
+        refresh()
     }
 
     function select(chosen) {
