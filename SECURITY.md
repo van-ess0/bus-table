@@ -5,9 +5,13 @@ repository's Security tab, not in a public issue.
 
 Worth knowing:
 
-- Accounts entered in the app (EMT Madrid) are stored unencrypted in the app's
-  private storage. Use a password you do not use anywhere else. Android backups
-  of the app are disabled; iOS device backups may include the data.
+- City accounts (passwords and API keys) are encrypted with what the platform
+  offers: AES-GCM under a key in the Android Keystore, the iOS Keychain (readable
+  while unlocked, never moved to another device), or an owner-only collection in
+  Sailfish Secrets. Accounts saved by version 0.1 development builds without
+  this are moved there when first used. Desktop builds, meant for development,
+  store them unencrypted. Encryption protects the stored data; the running app
+  and its drivers still see the account. Android backups of the app are disabled.
 - Drivers are compiled into the app and see the user's account for their city.
   The host list is a guard against mistakes, not a sandbox.
 - Packages built by CI for a pull request contain that pull request's code. Treat

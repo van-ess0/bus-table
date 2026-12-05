@@ -20,7 +20,10 @@ var info = {
     attribution: "Powered by EMT de Madrid",
     attributionUrl: "https://www.emtmadrid.es",
     searchHint: "Stop number or name",
-    help: "Create a free account at mobilitylabs.emtmadrid.es and enter its e-mail and password.",
+    help: "You need a free EMT MobilityLabs account. There is no separate key.\n" +
+        "1. Open the page below and choose \"Regístrate\" (register). EN at the top switches to English.\n" +
+        "2. Fill in the form and confirm your e-mail address if asked.\n" +
+        "3. Enter the same e-mail and password here.",
     configFields: [
         { key: "email", label: "MobilityLabs e-mail", secret: false, required: true },
         { key: "password", label: "MobilityLabs password", secret: true, required: true }

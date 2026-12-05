@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # A pull request is built merged with main; it is named after its own commit.
+  BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -31,6 +35,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Version
+        run: |
+          version=$(tools/version.sh)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -53,10 +61,10 @@ jobs:
           tools/build-openssl-android.sh '${{ matrix.abi }}'
           QT_HOST_PATH="$HOME/Qt/$QT_VERSION/gcc_64" tools/build-android.sh '${{ matrix.abi }}'
           mkdir -p dist
-          cp 'build/android-${{ matrix.abi }}/bustable-${{ matrix.abi }}.apk' dist/
+          cp "build/android-${{ matrix.abi }}/bustable-$VERSION-${{ matrix.abi }}.apk" dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-${{ matrix.abi }}
+          name: bustable-${{ env.VERSION }}-android-${{ matrix.abi }}
           path: dist/*.apk
           if-no-files-found: error
 
@@ -68,6 +76,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Version
+        run: |
+          version=$(tools/version.sh)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Install Qt
         run: |
           qt="$HOME/Qt/$QT_VERSION"
@@ -78,7 +90,7 @@ jobs:
           qt="$HOME/Qt/$QT_VERSION"
           cmake -S app -B build/ios -G Xcode \
             -DCMAKE_TOOLCHAIN_FILE="$qt/ios/lib/cmake/Qt6/qt.toolchain.cmake" \
-            -DQT_HOST_PATH="$qt/macos"
+            -DQT_HOST_PATH="$qt/macos" -DBUILD_VERSION="$VERSION"
           cmake --build build/ios --config Release -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO
       - name: Package
         # Unsigned: it has to be signed with your own Apple account before installing.
@@ -86,11 +98,11 @@ jobs:
           app=$(find build/ios -type d -name bustable.app -path '*Release-iphoneos*' | head -n 1)
           mkdir -p dist/Payload
           cp -R "$app" dist/Payload/
-          (cd dist && zip -qry bustable-unsigned.ipa Payload)
+          (cd dist && zip -qry "bustable-$VERSION-unsigned.ipa" Payload)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-unsigned
-          path: dist/bustable-unsigned.ipa
+          name: bustable-${{ env.VERSION }}-ios-unsigned
+          path: dist/*.ipa
           if-no-files-found: error
 
   sailfishos:
@@ -117,6 +129,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Version
+        run: |
+          version=$(tools/version.sh --ordered)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Build the RPM
         # The container sees a read-only copy of the committed files and one
         # directory to write to. It is not privileged; sb2 needs a relaxed
@@ -124,6 +140,11 @@ jobs:
         run: |
           mkdir -p build/src RPMS
           git archive HEAD | tar -x -C build/src
+          # The copy has no git history, so the commit is written into it, as the
+          # RPM release.
+          case $VERSION in
+            *+*) sed -i "s/^Release:.*/Release:    ${VERSION#*+}/" build/src/rpm/harbour-bustable.spec ;;
+          esac
           chmod a+w RPMS
           docker run --rm --security-opt seccomp=unconfined \
             -v "$PWD/build/src:/src:ro" -v "$PWD/RPMS:/out" \
@@ -134,6 +155,6 @@ jobs:
               cp RPMS/*.rpm /out/'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sailfishos-${{ matrix.arch }}
+          name: bustable-${{ env.VERSION }}-sailfishos-${{ matrix.arch }}
           path: RPMS/*.rpm
           if-no-files-found: error

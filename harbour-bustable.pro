@@ -9,13 +9,16 @@ QT += quick qml network
 CONFIG += link_pkgconfig c++11
 PKGCONFIG += sailfishapp
 INCLUDEPATH += /usr/include/sailfishapp
+# City accounts are kept in Sailfish Secrets.
+PKGCONFIG += sailfishsecrets
+INCLUDEPATH += /usr/include/Sailfish
 
-SOURCES += sailfish/src/main.cpp
-HEADERS += shared/netguard.h
+SOURCES += sailfish/src/main.cpp sailfish/src/vault.cpp
+HEADERS += shared/netguard.h shared/securevault.h
 INCLUDEPATH += shared
 
-# The spec is the one place the Sailfish version is written.
-APP_VERSION = $$system(sed -n \'s/^Version: *//p\' $$shell_quote($$PWD/rpm/harbour-bustable.spec))
+# The release from the spec, with the commit added outside of a release.
+APP_VERSION = $$system(sh $$shell_quote($$PWD/tools/version.sh) --ordered)
 DEFINES += APP_VERSION=\\\"$$APP_VERSION\\\"
 
 SHARE = /usr/share/$$TARGET

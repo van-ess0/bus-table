@@ -8,4 +8,4 @@ Name=Bus Table
 [X-Sailjail]
 OrganizationName=io.github.van_ess0
 ApplicationName=harbour-bustable
-Permissions=Internet
+Permissions=Internet;Secrets

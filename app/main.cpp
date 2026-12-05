@@ -6,6 +6,9 @@
 #include <QQuickStyle>
 
 #include "netguard.h"
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+#include "securevault.h"
+#endif
 
 namespace
 {
@@ -19,7 +22,7 @@ class NetworkFactory : public QQmlNetworkAccessManagerFactory
     }
 };
 
-// The licenses that have to accompany the app, shown on the About page.
+// The licenses that have to accompany the app, shown on the Licenses page.
 QString legalTexts()
 {
     QString all;
@@ -44,9 +47,16 @@ int main(int argc, char *argv[])
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
     NetworkFactory network;
+    // Desktop builds are for development and have no encrypted store.
+    QObject *vault = nullptr;
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    SecureVault secureVault;
+    vault = &secureVault;
+#endif
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&network);
     engine.rootContext()->setContextProperty(QStringLiteral("legalTexts"), legalTexts());
+    engine.rootContext()->setContextProperty(QStringLiteral("secureVault"), vault);
     engine.load(QUrl(QStringLiteral("qrc:/app/qml/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

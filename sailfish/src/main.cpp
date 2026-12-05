@@ -1,5 +1,6 @@
 #include <QGuiApplication>
 #include <QNetworkAccessManager>
+#include <QQmlContext>
 #include <QQmlEngine>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QQuickView>
@@ -8,6 +9,7 @@
 #include <sailfishapp.h>
 
 #include "netguard.h"
+#include "securevault.h"
 
 namespace
 {
@@ -43,8 +45,10 @@ int main(int argc, char *argv[])
     app->setApplicationVersion(QStringLiteral(APP_VERSION));
 
     AlwaysTryingNetworkFactory network;
+    SecureVault vault;
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->engine()->setNetworkAccessManagerFactory(&network);
+    view->rootContext()->setContextProperty(QStringLiteral("secureVault"), &vault);
     // The installed tree mirrors the repository, so relative imports of
     // core/ and drivers/ work in both.
     view->setSource(SailfishApp::pathTo(QStringLiteral("sailfish/qml/harbour-bustable.qml")));

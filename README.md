@@ -67,9 +67,23 @@ The [build workflow](.github/workflows/build.yml) attaches to every run:
 
 | Artifact | Notes |
 |---|---|
-| `android-arm64-v8a`, `android-x86_64` | release APKs signed with a throwaway debug key, new in each run, so uninstall the previous one first |
-| `ios-unsigned` | IPA that has to be signed with your own Apple account before installing |
-| `sailfishos-aarch64`, `-armv7hl`, `-i486` | RPMs |
+| `bustable-<version>-android-arm64-v8a`, `-x86_64` | release APKs signed with a throwaway debug key, new in each run, so uninstall the previous one first |
+| `bustable-<version>-ios-unsigned` | IPA that has to be signed with your own Apple account before installing |
+| `bustable-<version>-sailfishos-aarch64`, `-armv7hl`, `-i486` | RPMs |
+
+## Versions
+
+The release being worked on is written in `rpm/harbour-bustable.spec` and in
+`project()` of `app/CMakeLists.txt`. A build of the tag `v<version>` carries
+exactly that version; CI fails if tag and sources differ. Every other build adds
+the commit ([tools/version.sh](tools/version.sh)): `0.1+1a2b3c4`, or on Sailfish
+OS `0.1+202612050130.1a2b3c4`, with the commit time so that newer builds install
+as upgrades. File names, artifact names and the About page show it. iOS bundle
+metadata keeps the plain number, as Apple requires. CI puts the commit into the
+RPM release: `harbour-bustable-0.1-202612050130.1a2b3c4.aarch64.rpm`. Harbour
+allows only numbers there, so `sfdk check` rejects such development builds;
+release builds are `0.1-1`. A local `sfdk` build keeps the file name the SDK
+gives it.
 
 It needs no secrets. It uses only GitHub's own actions, pinned to commits. Qt
 comes from download.qt.io and is checked against `.github/qt/`, OpenSSL is

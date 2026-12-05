@@ -22,7 +22,11 @@ var info = {
                  "and Geomni UK Map data © and database rights [2019]",
     attributionUrl: "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service",
     searchHint: "Stop or station name, or bus stop code",
-    help: "Register at api-portal.tfl.gov.uk, subscribe to the free product and enter your app key.",
+    help: "You need a free Transport for London API account and a key.\n" +
+        "1. Open the registration page below and choose Register.\n" +
+        "2. Activate the account with the link sent by e-mail (check the spam folder too).\n" +
+        "3. Sign in, open Products and subscribe to the \"500 requests\" plan.\n" +
+        "4. Under Profile, copy your key and paste it here.",
     configFields: [{ key: "appKey", label: "TfL app key", secret: true, required: true }]
 };
 

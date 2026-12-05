@@ -12,7 +12,8 @@ AppPage {
     id: page
     title: qsTr("Add stop")
 
-    readonly property var cities: Registry.all()
+    // The favorite cities, or all of them while none is chosen.
+    readonly property var cities: Store.offeredCities(Registry.all())
     readonly property var city: cities[cityBox.currentIndex]
     property var results: []
     property string message: ""

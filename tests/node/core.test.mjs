@@ -3,7 +3,7 @@ import { beforeEach, test } from "node:test";
 import { network, run } from "./fake.mjs";
 import { load, modules } from "./qml.mjs";
 
-// An in-memory stand-in for the three statements the store uses.
+// An in-memory stand-in for the statements the store uses.
 const tables = new Map();
 modules["QtQuick.LocalStorage"].LocalStorage = {
     openDatabaseSync(name) {
@@ -14,6 +14,7 @@ modules["QtQuick.LocalStorage"].LocalStorage = {
                 work({
                     executeSql(sql, values) {
                         if (sql.startsWith("INSERT")) table.set(values[0], values[1]);
+                        if (sql.startsWith("DELETE")) table.delete(values[0]);
                         const found = sql.startsWith("SELECT") && table.has(values[0]);
                         const rows = found ? [{ value: table.get(values[0]) }] : [];
                         return { rows: { length: rows.length, item: (i) => rows[i] } };
@@ -248,7 +249,68 @@ test("saved stops and settings", () => {
     store.removeStop("berlin", "2");
     store.removeStop("berlin", "1");
     assert.deepEqual(store.stops(), []);
+    const cities = [{ id: "bern" }, { id: "oslo" }, { id: "riga" }];
+    const ids = (list) => list.map((city) => city.id);
+    assert.deepEqual(ids(store.offeredCities(cities)), ["bern", "oslo", "riga"]);
+    store.setFavorite("riga", true);
+    store.setFavorite("oslo", true);
+    store.setFavorite("oslo", true);
+    store.setFavorite("gone", true);
+    assert.deepEqual(store.favorites(), ["riga", "oslo", "gone"]);
+    assert.deepEqual(ids(store.offeredCities(cities)), ["oslo", "riga"]);
+    assert.deepEqual(ids(store.favoritesFirst(cities)), ["oslo", "riga", "bern"]);
+    store.setFavorite("riga", false);
+    store.setFavorite("oslo", false);
+    assert.deepEqual(ids(store.offeredCities(cities)), ["bern", "oslo", "riga"]);
     store.saveSettings("madrid", account);
     assert.deepEqual(store.settings("madrid"), account);
     assert.deepEqual(store.settings("berlin"), {});
+});
+
+test("accounts move into the encrypted store", () => {
+    const saved = new Map();
+    let reads = 0;
+    let broken = true;
+    const vault = {
+        read(name) {
+            reads += 1;
+            return broken ? "" : (saved.get(name) ?? "");
+        },
+        write(name, text) {
+            if (!broken) saved.set(name, text);
+            return !broken;
+        },
+    };
+    store.useVault(null);
+    assert.equal(store.encrypted(), false);
+    assert.equal(store.saveSettings("prague", account), true);
+
+    store.useVault(vault);
+    assert.equal(store.encrypted(), true);
+    // The store fails: the account stays where it was and keeps working.
+    assert.deepEqual(store.settings("prague"), account);
+    assert.deepEqual(store.read("settings:prague", null), account);
+    assert.equal(store.saveSettings("prague", { apiKey: "new" }), false);
+    assert.deepEqual(store.settings("prague"), account);
+
+    broken = false;
+    assert.deepEqual(store.settings("prague"), account);
+    assert.equal(store.read("settings:prague", null), null);
+    assert.deepEqual(JSON.parse(saved.get("prague")), account);
+
+    // A new start: read from the store once, unreadable accounts are not remembered.
+    store.useVault(vault);
+    reads = 0;
+    broken = true;
+    assert.deepEqual(store.settings("prague"), {});
+    broken = false;
+    assert.deepEqual(store.settings("prague"), account);
+    assert.deepEqual(store.settings("prague"), account);
+    assert.equal(reads, 2);
+    // Cities without an account do not reach the store.
+    assert.deepEqual(store.settings("oslo"), {});
+    assert.equal(reads, 2);
+    assert.equal(store.saveSettings("prague", { apiKey: "new" }), true);
+    assert.deepEqual(store.settings("prague"), { apiKey: "new" });
+    store.useVault(null);
 });

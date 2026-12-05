@@ -6,8 +6,10 @@ GraphQL schema.
 
 ## Getting a key
 
-Register at https://portal-api.digitransit.fi, subscribe to the Digitransit API
-product and enter the subscription key in the app. Registration is described at
+Register at https://portal-api.digitransit.fi (the sign-in runs on id.hsl.fi),
+subscribe to the "Digitransit developer API" product and enter the primary or
+secondary subscription key in the app. The app shows these steps on the account
+screen. Registration is described at
 https://digitransit.fi/en/developers/api-registration/.
 
 ## Terms
@@ -22,4 +24,8 @@ timetable by the time of the last update.
 
 - Documentation: https://digitransit.fi/en/developers/apis/1-routing-api/
 - Schema: https://github.com/opentripplanner/OpenTripPlanner/blob/dev-2.x/application/src/main/resources/org/opentripplanner/apis/gtfs/schema.graphqls
-- Every platform is a stop of its own; the search result shows its code.
+- Every platform is a stop of its own; the search result shows its code. Where
+  several platforms belong to one station, or stops of one name lie within
+  300 m of each other, the search offers them combined as well, listed before
+  the single ones. A combined entry holds the ids of the stops found when it was
+  added, and asks for the next 20 departures of each.

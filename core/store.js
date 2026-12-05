@@ -62,10 +62,90 @@ function removeStop(provider, id) {
     }
 }
 
-function settings(provider) {
-    return read("settings:" + provider, {});
+function remove(key) {
+    database().transaction(function (tx) {
+        // Overwrites the removed text in the database file.
+        tx.executeSql("PRAGMA secure_delete = ON");
+        tx.executeSql("DELETE FROM kv WHERE key = ?", [key]);
+    });
 }
 
+// City accounts hold passwords and API keys. Where the platform has an
+// encrypted store, the user interface hands it in here: an object with
+// read(name) -> text ("" if it cannot be read) and write(name, text) -> bool.
+// Without one (a desktop build) accounts stay in the database as they are.
+var vault = null;
+// Accounts already read from the vault, which is not free to ask.
+var opened = {};
+
+function useVault(object) {
+    vault = object || null;
+    opened = {};
+}
+
+function encrypted() {
+    return vault !== null;
+}
+
+function settings(provider) {
+    var plain = read("settings:" + provider, null);
+    if (vault === null)
+        return plain || {};
+    if (plain !== null) {
+        // Saved by a version without encryption: move it, or try again later.
+        saveSettings(provider, plain);
+        return plain;
+    }
+    // Only accounts that were saved are asked for.
+    if (!read("vault:" + provider, false))
+        return {};
+    if (!opened.hasOwnProperty(provider)) {
+        var text = vault.read(provider);
+        if (!text)
+            return {};
+        opened[provider] = text;
+    }
+    return JSON.parse(opened[provider]);
+}
+
+// Returns false if the account could not be stored; the saved one is then kept.
 function saveSettings(provider, values) {
-    write("settings:" + provider, values);
+    if (vault === null) {
+        write("settings:" + provider, values);
+        return true;
+    }
+    var text = JSON.stringify(values);
+    if (!vault.write(provider, text))
+        return false;
+    opened[provider] = text;
+    write("vault:" + provider, true);
+    remove("settings:" + provider);
+    return true;
+}
+
+// The ids of the cities the user marked as favorites.
+function favorites() {
+    return read("favorites", []);
+}
+
+function setFavorite(id, wanted) {
+    var list = favorites().filter(function (other) { return other !== id; });
+    if (wanted)
+        list.push(id);
+    write("favorites", list);
+}
+
+// The cities offered when adding a stop: the favorites, or all while there are
+// none. Keeps the order of "cities", a list of driver infos.
+function offeredCities(cities) {
+    var chosen = favorites();
+    var offered = cities.filter(function (city) { return chosen.indexOf(city.id) !== -1; });
+    return offered.length ? offered : cities;
+}
+
+// All cities, the favorites first.
+function favoritesFirst(cities) {
+    var chosen = favorites();
+    function isChosen(city) { return chosen.indexOf(city.id) !== -1; }
+    return cities.filter(isChosen).concat(cities.filter(function (city) { return !isChosen(city); }));
 }

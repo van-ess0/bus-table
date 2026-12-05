@@ -21,7 +21,10 @@ var info = {
     attribution: "Data: PID (ROPID) and Golemio, CC BY 4.0",
     attributionUrl: "https://pid.cz/o-systemu/opendata/",
     searchHint: "Stop name, e.g. Anděl",
-    help: "Create a free API key at api.golemio.cz/api-keys and enter it here.",
+    help: "You need a free Golemio account and an API key.\n" +
+        "1. Open the page below and follow \"zde\" (here) to create an account. EN switches to English.\n" +
+        "2. Read the terms linked there, then create the account and confirm your e-mail address if asked.\n" +
+        "3. Sign in, create an API key and paste it here.",
     configFields: [
         { key: "apiKey", label: "Golemio API key", secret: true, required: true }
     ]

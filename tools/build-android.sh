@@ -15,12 +15,14 @@ export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
 export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$ANDROID_SDK_ROOT/ndk/30.0.16248370}"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}"
 BUILD=${BUILD_DIR:-$REPO/build/android-$ABI}
+VERSION=$("$REPO/tools/version.sh")
 
 # QT_HOST_PATH must be a desktop Qt of the same version.
 cmake -S "$REPO/app" -B "$BUILD" -G Ninja -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="$QT_DIR/lib/cmake/Qt6/qt.toolchain.cmake" \
     -DQT_HOST_PATH="${QT_HOST_PATH:-/usr}" \
     -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+    -DBUILD_VERSION="$VERSION" \
     -DANDROID_ABI="$ABI" -DQT_ANDROID_ABIS="$ABI" \
     -DOPENSSL_ANDROID_DIR="${OPENSSL_ANDROID_DIR:-$HOME/Android/openssl}"
 cmake --build "$BUILD" --target apk
@@ -34,7 +36,7 @@ if [ ! -f "$KEYSTORE" ]; then
         -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 fi
 unsigned=$(find "$BUILD/android-build/build/outputs/apk/release" -name '*-unsigned.apk' | head -n 1)
-APK=$BUILD/bustable-$ABI.apk
+APK=$BUILD/bustable-$VERSION-$ABI.apk
 "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
     --out "$APK" "$unsigned"
 echo "$APK"

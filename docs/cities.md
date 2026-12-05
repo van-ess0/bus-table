@@ -1,5 +1,8 @@
 # Cities
 
+On the app's Cities page you can mark favorites, so that only they are listed
+when you add a stop.
+
 Every city is a [driver](drivers.md). Where a city has its own folder with a
 README, it has the details on keys, licence and quirks. Transit data belongs to
 its providers and is subject to their terms.
@@ -27,8 +30,7 @@ change or disappear.
 ### Madrid
 
 Needs a free account at <https://mobilitylabs.emtmadrid.es>, entered under
-Cities. The password is stored unencrypted in the app's private storage, so use
-one you do not use elsewhere. Data:
+Cities. Account details are kept encrypted (see [SECURITY](../SECURITY.md)). Data:
 [Powered by EMT de Madrid](https://www.emtmadrid.es).
 
 ## Included through Transitous

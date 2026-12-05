@@ -9,7 +9,8 @@ import "../../../core/transit.js" as Transit
 Page {
     id: page
 
-    readonly property var cities: Registry.all()
+    // The favorite cities, or all of them while none is chosen.
+    readonly property var cities: Store.offeredCities(Registry.all())
     property int cityIndex: 0
     readonly property var city: cities[cityIndex]
     property string query: ""

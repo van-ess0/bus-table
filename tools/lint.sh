@@ -20,7 +20,7 @@ step "qmllint"
 # Not sailfish/qml: Silica exists only in the Sailfish SDK.
 "$QMLLINT" --max-warnings 0 app/qml/*.qml core/*.qml tests/*.qml
 step "clang-format"
-clang-format --dry-run --Werror app/*.cpp sailfish/src/*.cpp shared/*.h
+clang-format --dry-run --Werror app/*.cpp app/vault/*.cpp sailfish/src/*.cpp shared/*.h
 step "clang-tidy"
 # Configured for clang: Qt passes GCC options that clang-tidy rejects.
 cmake -S app -B build/lint -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null

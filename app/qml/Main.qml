@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import "../../core/store.js" as Store
 
 ApplicationWindow {
     id: window
@@ -10,6 +11,14 @@ ApplicationWindow {
     title: "Bus Table"
     Material.theme: Material.System
     Material.accent: Material.Teal
+
+    // Handed over before any page asks for an account. Set by main.cpp.
+    // qmllint disable unqualified
+    readonly property bool accountsReady: {
+        Store.useVault(secureVault)
+        return true
+    }
+    // qmllint enable unqualified
 
     StackView {
         id: stack

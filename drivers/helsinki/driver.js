@@ -18,8 +18,11 @@ var info = {
     attribution: "© Digitransit, data licensed under CC BY 4.0",
     attributionUrl: "https://digitransit.fi/en/developers/apis/7-terms-of-use/",
     searchHint: "Stop name or code, e.g. Rautatientori",
-    help: "Register at portal-api.digitransit.fi, subscribe to the Digitransit API " +
-        "and enter the subscription key shown in your profile.",
+    help: "You need a free Digitransit account (HSL's sign-in service) and a key.\n" +
+        "1. Open the registration page below and choose Sign up, then Create an account.\n" +
+        "2. Confirm your e-mail address and choose how to receive sign-in codes.\n" +
+        "3. Under Products, open \"Digitransit developer API\", choose Subscribe and answer the short questionnaire.\n" +
+        "4. Under Profile, choose Show next to your key and paste it here. The primary or the secondary key will do.",
     configFields: [
         { key: "apiKey", label: "Digitransit subscription key", secret: true, required: true }
     ]
@@ -31,12 +34,25 @@ var MODES = {
     RAIL: "suburban", FERRY: "ferry"
 };
 
-var SEARCH = "query($name:String!){stops(name:$name){gtfsId name code platformCode vehicleMode}}";
+var SEARCH = "query($name:String!){stops(name:$name){gtfsId name code platformCode vehicleMode " +
+    "lat lon parentStation{gtfsId}}}";
 
-var DEPARTURES = "query($id:String!){stop(id:$id){" +
-    "stoptimesWithoutPatterns(numberOfDepartures:40,omitCanceled:false,omitNonPickups:true){" +
-    "serviceDay scheduledDeparture realtimeDeparture realtime realtimeState headsign " +
-    "stop{platformCode}trip{route{shortName mode}}}}}";
+var FIELDS = "serviceDay scheduledDeparture realtimeDeparture realtime realtimeState headsign " +
+    "stop{platformCode}trip{route{shortName mode}}";
+
+function departuresQuery(head, count) {
+    return head + "{stoptimesWithoutPatterns(numberOfDepartures:" + count +
+        ",omitCanceled:false,omitNonPickups:true){" + FIELDS + "}}}";
+}
+
+var DEPARTURES = departuresQuery("query($id:String!){stop(id:$id)", 40);
+// A combined entry asks for all its stops at once, with fewer departures each.
+var COMBINED = departuresQuery("query($ids:[String]){stops(ids:$ids)", 20);
+
+// The id of a combined entry is the ids of its stops, joined by this.
+var SEPARATOR = ",";
+// Stops of one name this close to each other are offered as one, in metres.
+var NEARBY = 300;
 
 function call(ctx, query, variables, done) {
     var options = {
@@ -75,28 +91,101 @@ function searchStops(query, ctx, done) {
 }
 
 function departures(stopId, ctx, done) {
-    return call(ctx, DEPARTURES, { id: stopId }, function (err, data) {
+    var ids = stopId.split(SEPARATOR);
+    var combined = ids.length > 1;
+    var query = combined ? COMBINED : DEPARTURES;
+    return call(ctx, query, combined ? { ids: ids } : { id: stopId }, function (err, data) {
         if (err)
             return done(err);
-        if (!data.stop)
+        var stops = (combined ? data.stops || [] : [data.stop]).filter(function (s) { return !!s; });
+        if (stops.length === 0)
             return done(Util.error("notfound", "Digitransit does not know this stop"));
-        done(null, parseDepartures(data.stop.stoptimesWithoutPatterns));
+        var list = [];
+        stops.forEach(function (s) {
+            list = list.concat(s.stoptimesWithoutPatterns || []);
+        });
+        done(null, parseDepartures(list));
     });
 }
 
+function distance(a, b) {
+    if (typeof a.lat !== "number" || typeof a.lon !== "number" ||
+            typeof b.lat !== "number" || typeof b.lon !== "number")
+        return Infinity;
+    var metresPerDegree = 111320;
+    var north = (a.lat - b.lat) * metresPerDegree;
+    var east = (a.lon - b.lon) * metresPerDegree * Math.cos(a.lat * Math.PI / 180);
+    return Math.sqrt(north * north + east * east);
+}
+
+// Platforms of one station, or stops of one name next to each other.
+function belongTogether(a, b) {
+    var station = a.parentStation && a.parentStation.gtfsId;
+    if (station && b.parentStation && b.parentStation.gtfsId === station)
+        return true;
+    return a.name === b.name && distance(a, b) <= NEARBY;
+}
+
+// Sorts the stops into groups, in the order of each group's first stop.
+function group(stops) {
+    var groups = [];
+    stops.forEach(function (stop) {
+        var home = null;
+        groups = groups.filter(function (members) {
+            if (!members.some(function (other) { return belongTogether(stop, other); }))
+                return true;
+            if (home === null) {
+                home = members;
+                return true;
+            }
+            // This stop links two groups: they are one.
+            Array.prototype.push.apply(home, members);
+            return false;
+        });
+        if (home === null)
+            groups.push([stop]);
+        else
+            home.push(stop);
+    });
+    return groups;
+}
+
+function describe(stop) {
+    var detail = [];
+    if (stop.code)
+        detail.push(stop.code);
+    if (stop.platformCode)
+        detail.push("platform " + stop.platformCode);
+    if (MODES[stop.vehicleMode])
+        detail.push(MODES[stop.vehicleMode]);
+    return { id: stop.gtfsId, name: stop.name, detail: detail.join(" · ") };
+}
+
+function combine(members) {
+    var modes = [];
+    members.forEach(function (s) {
+        var mode = MODES[s.vehicleMode];
+        if (mode && modes.indexOf(mode) === -1)
+            modes.push(mode);
+    });
+    var detail = ["All " + members.length + " platforms and stops"];
+    if (modes.length > 0)
+        detail.push(modes.join(", "));
+    return {
+        id: members.map(function (s) { return s.gtfsId; }).join(SEPARATOR),
+        name: members[0].name,
+        detail: detail.join(" · ")
+    };
+}
+
+// A group of several stops is offered combined first, then stop by stop.
 function parseStops(stops) {
+    var known = (stops || []).filter(function (s) { return !!(s && s.gtfsId); });
     var result = [];
-    (stops || []).forEach(function (s) {
-        if (!s || !s.gtfsId)
-            return;
-        var detail = [];
-        if (s.code)
-            detail.push(s.code);
-        if (s.platformCode)
-            detail.push("platform " + s.platformCode);
-        if (MODES[s.vehicleMode])
-            detail.push(MODES[s.vehicleMode]);
-        result.push({ id: s.gtfsId, name: s.name, detail: detail.join(" · ") });
+    group(known).forEach(function (members) {
+        if (members.length > 1)
+            result.push(combine(members));
+        members.forEach(function (s) { result.push(describe(s)); });
     });
     return result.slice(0, 50);
 }

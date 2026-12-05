@@ -1,43 +1,51 @@
-pragma ComponentBehavior: Bound
-
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
-// The licenses of the app and of what is built into it.
 AppPage {
     id: page
     title: qsTr("About")
 
-    // Set by main.cpp.
-    // qmllint disable unqualified
-    readonly property var paragraphs: legalTexts.split("\n\n")
-    // qmllint enable unqualified
-
-    pageContent: ListView {
+    pageContent: Flickable {
         anchors.fill: parent
-        anchors.margins: 16
+        contentHeight: column.height + 32
         clip: true
-        spacing: 12
-        model: page.paragraphs
-        header: Column {
-            width: ListView.view.width
-            bottomPadding: 12
-            spacing: 4
+        ColumnLayout {
+            id: column
+            x: 16
+            y: 16
+            width: parent.width - 32
+            spacing: 12
             Label { text: qsTr("Bus Table %1").arg(Qt.application.version); font.pixelSize: 18 }
+            Label {
+                text: qsTr("Bus Table is free software under the MIT license. Transit data belongs to its providers.")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            Label {
+                text: qsTr("Many cities are served through Transitous. Map and stop information \u00a9 OpenStreetMap contributors.")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            Button {
+                text: qsTr("Transitous data sources")
+                flat: true
+                onClicked: Qt.openUrlExternally("https://transitous.org/sources/")
+            }
+            Button {
+                text: qsTr("OpenStreetMap copyright")
+                flat: true
+                onClicked: Qt.openUrlExternally("https://www.openstreetmap.org/copyright")
+            }
             Button {
                 text: qsTr("Source code on GitHub")
                 flat: true
                 onClicked: Qt.openUrlExternally("https://github.com/van-ess0/bus-table")
             }
-        }
-        delegate: Label {
-            required property string modelData
-            width: ListView.view.width
-            // The files are wrapped for editors; let the page do the wrapping.
-            text: modelData.replace(/^#+ /, "").replace(/\n(?!- )/g, " ")
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            font.pixelSize: 12
+            Button {
+                text: qsTr("Licenses")
+                onClicked: page.StackView.view.push(Qt.resolvedUrl("LicensesPage.qml"))
+            }
         }
     }
 }

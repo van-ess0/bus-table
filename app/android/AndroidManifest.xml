@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <!-- Qt 6.12.1's template, with backups off and the storage permissions removed:
-     the only data worth backing up holds an unencrypted account password. -->
+     accounts are encrypted with a key that stays on the device, so a restored
+     copy could not read them. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="org.qtproject.example"

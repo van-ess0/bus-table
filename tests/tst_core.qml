@@ -153,5 +153,32 @@ TestCase {
         compare(Store.stops()[0].lines, ["S7"])
         Store.removeStop("berlin", "1")
         compare(Store.stops().length, 0)
+
+        Store.write("favorites", [])
+        Store.setFavorite("oslo", true)
+        compare(Store.offeredCities([{ id: "bern" }, { id: "oslo" }]).length, 1)
+        compare(Store.favoritesFirst([{ id: "bern" }, { id: "oslo" }])[0].id, "oslo")
+        Store.setFavorite("oslo", false)
+        compare(Store.offeredCities([{ id: "bern" }, { id: "oslo" }]).length, 2)
+    }
+
+    QtObject {
+        id: vault
+        property var saved: ({})
+        function read(name) { return saved[name] || "" }
+        function write(name, text) { saved[name] = text; return true }
+    }
+
+    function test_accountsMoveIntoTheVault() {
+        Store.databaseName = "bustable-test"
+        Store.useVault(null)
+        Store.saveSettings("madrid", account)
+        Store.useVault(vault)
+        compare(Store.settings("madrid"), account)
+        compare(Store.read("settings:madrid", null), null)
+        Store.useVault(vault)
+        compare(Store.settings("madrid"), account)
+        Store.useVault(null)
+        compare(Store.settings("madrid"), {})
     }
 }

@@ -25,8 +25,11 @@ Page {
         }
         // Closes the keyboard, so that the result below is visible.
         page.focus = true
-        Store.saveSettings(providerId, result)
-        failed = false
+        failed = !Store.saveSettings(providerId, result)
+        if (failed) {
+            message = qsTr("The account could not be stored securely, so it was not saved.")
+            return
+        }
         message = qsTr("Saved. Checking the account…")
         var provider = providerId
         request.start(function (done) {
@@ -55,10 +58,19 @@ Page {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
                 visible: text !== ""
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
                 text: page.driver && page.driver.info.help ? page.driver.info.help : ""
+            }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: !!page.driver && !!page.driver.info.help && /^https:/.test(page.driver.info.website)
+                text: qsTr("Open registration page")
+                onClicked: Qt.openUrlExternally(page.driver.info.website)
             }
 
             Repeater {
@@ -84,7 +96,8 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: qsTr("The account is stored unencrypted on this device. Use a password you do not use anywhere else.")
+                text: Store.encrypted() ? qsTr("The account is stored encrypted on this device.")
+                      : qsTr("The account is stored unencrypted on this device. Use a password you do not use anywhere else.")
             }
 
             Button {

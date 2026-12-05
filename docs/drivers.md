@@ -41,7 +41,7 @@ Commit your folder and the two regenerated lists (`drivers/index.js`,
 | `attribution` | shown with search results and timetables, in the wording the data licence asks for |
 | `attributionUrl` | optional HTTPS page the attribution links to |
 | `searchHint` | placeholder of the search field |
-| `help` | optional, shown on the account screen |
+| `help` | optional, shown on the account screen. For a driver with `configFields`, numbered setup steps separated by `\n`; the screen offers to open `website` below them, so make that the registration page |
 | `configFields` | account settings: `{ key, label, secret, required }`, or `[]` |
 
 ### Functions

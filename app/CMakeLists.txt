@@ -4,11 +4,38 @@ project(bustable VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# What the build calls itself: the release for a tagged commit, otherwise the
+# release with the commit added. PROJECT_VERSION stays numeric, as iOS requires.
+set(BUILD_VERSION "" CACHE STRING "Version of the build; empty: tools/version.sh decides")
+set(APP_VERSION ${BUILD_VERSION})
+if(NOT APP_VERSION)
+    execute_process(COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/../tools/version.sh
+        OUTPUT_VARIABLE APP_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    # Configure again after a commit or checkout.
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../.git/logs/HEAD)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            ${CMAKE_CURRENT_SOURCE_DIR}/../.git/logs/HEAD)
+    endif()
+endif()
+string(REGEX REPLACE "\\+.*$" "" APP_RELEASE "${APP_VERSION}")
+if(NOT APP_RELEASE STREQUAL PROJECT_VERSION)
+    message(FATAL_ERROR "Version ${APP_VERSION} does not match ${PROJECT_VERSION}: "
+        "keep project() here and rpm/harbour-bustable.spec the same")
+endif()
+
 find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Sql)
 qt_standard_project_setup()
 
 qt_add_executable(bustable main.cpp)
 target_include_directories(bustable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../shared)
+
+# Encrypted account storage, one implementation per platform.
+if(ANDROID)
+    target_sources(bustable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../shared/securevault.h vault/android.cpp)
+elseif(IOS)
+    target_sources(bustable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../shared/securevault.h vault/ios.cpp)
+    target_link_libraries(bustable PRIVATE "-framework Security" "-framework CoreFoundation")
+endif()
 
 # QML and JavaScript are embedded with the repository layout intact,
 # so the relative imports between app/, core/ and drivers/ keep working.
@@ -43,14 +70,14 @@ if(ANDROID)
     endforeach()
 endif()
 
-target_compile_definitions(bustable PRIVATE APP_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(bustable PRIVATE APP_VERSION="${APP_VERSION}")
 
 set_target_properties(bustable PROPERTIES
     QT_ANDROID_PACKAGE_NAME io.github.van_ess0.bustable
     MACOSX_BUNDLE_GUI_IDENTIFIER io.github.van-ess0.bustable
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER io.github.van-ess0.bustable
     QT_ANDROID_APP_NAME "Bus Table"
-    QT_ANDROID_VERSION_NAME ${PROJECT_VERSION}
+    QT_ANDROID_VERSION_NAME ${APP_VERSION}
     QT_ANDROID_VERSION_CODE 1
     QT_QML_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR}
     QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android

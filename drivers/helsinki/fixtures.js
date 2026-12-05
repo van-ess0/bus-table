@@ -154,5 +154,75 @@ var cases = [
         settings: account,
         replies: [[500, {}]],
         expectError: "server"
+    },
+    {
+        name: "search offers platforms combined",
+        call: "searchStops",
+        query: "kamppi",
+        settings: account,
+        replies: [[200, { data: { stops: [
+            // Two platforms of one station, far enough apart to need it.
+            { gtfsId: "HSL:1", name: "Kamppi", platformCode: "21", vehicleMode: "BUS",
+              lat: 60.1690, lon: 24.9320, parentStation: { gtfsId: "HSL:100" } },
+            // A stop of the same name in another town, without coordinates nearby.
+            { gtfsId: "HSL:9", name: "Kamppi", code: "E9", vehicleMode: "BUS", lat: 60.2500, lon: 24.6500 },
+            { gtfsId: "HSL:2", name: "Kamppi", platformCode: "22", vehicleMode: "BUS",
+              lat: 60.1750, lon: 24.9320, parentStation: { gtfsId: "HSL:100" } },
+            // Street stops without a station, next to a platform.
+            { gtfsId: "HSL:4", name: "Kamppi", code: "H4", vehicleMode: "TRAM", lat: 60.1658, lon: 24.9320 },
+            // Links the street stop above with the first platform.
+            { gtfsId: "HSL:3", name: "Kamppi", code: "H3", vehicleMode: "TRAM", lat: 60.1674, lon: 24.9320 },
+            // Another name, so it stays alone.
+            { gtfsId: "HSL:5", name: "Kampintori", vehicleMode: "BUS", lat: 60.1690, lon: 24.9320 }
+        ] } }]],
+        expect: [
+            { id: "HSL:1,HSL:2,HSL:4,HSL:3", name: "Kamppi", detail: "All 4 platforms and stops · bus, tram" },
+            { id: "HSL:1", detail: "platform 21 · bus" },
+            { id: "HSL:2" },
+            { id: "HSL:4" },
+            { id: "HSL:3" },
+            { id: "HSL:9", detail: "E9 · bus" },
+            { id: "HSL:5" }
+        ]
+    },
+    {
+        name: "combined platforms without a known mode",
+        call: "searchStops",
+        query: "x",
+        settings: account,
+        replies: [[200, { data: { stops: [
+            { gtfsId: "HSL:1", name: "A", parentStation: { gtfsId: "HSL:100" } },
+            { gtfsId: "HSL:2", name: "B", parentStation: { gtfsId: "HSL:100" } }
+        ] } }]],
+        expect: [{ id: "HSL:1,HSL:2", detail: "All 2 platforms and stops" }, { id: "HSL:1" }, { id: "HSL:2" }]
+    },
+    {
+        name: "combined departures",
+        call: "departures",
+        stopId: "HSL:1,HSL:2,HSL:3",
+        settings: account,
+        now: "2026-12-05T00:00:00+02:00",
+        replies: [[200, { data: { stops: [
+            { stoptimesWithoutPatterns: [time("23", "BUS", "Maununneva", 300, 420, true, "UPDATED")] },
+            null,
+            { stoptimesWithoutPatterns: [time("9", "TRAM", "Pasila", 600, 600, false, "SCHEDULED")] }
+        ] } }]],
+        expect: [{ line: "23" }, { line: "9" }]
+    },
+    {
+        name: "combined stops all unknown",
+        call: "departures",
+        stopId: "HSL:0,HSL:00",
+        settings: account,
+        replies: [[200, { data: { stops: [null, null] } }]],
+        expectError: "notfound"
+    },
+    {
+        name: "combined reply without stops",
+        call: "departures",
+        stopId: "HSL:1,HSL:2",
+        settings: account,
+        replies: [[200, { data: {} }]],
+        expectError: "notfound"
     }
 ];

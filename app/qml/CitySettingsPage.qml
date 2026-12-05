@@ -34,8 +34,11 @@ AppPage {
         // Closes the keyboard, so that the result below is visible.
         page.forceActiveFocus()
         Qt.inputMethod.hide() // qmllint disable missing-property
-        Store.saveSettings(providerId, result)
-        failed = false
+        failed = !Store.saveSettings(providerId, result)
+        if (failed) {
+            message = qsTr("The account could not be stored securely, so it was not saved.")
+            return
+        }
         message = qsTr("Saved. Checking the account\u2026")
         var provider = providerId
         request.start(function (done) {
@@ -61,8 +64,14 @@ AppPage {
                 Label {
                     text: page.driver && page.driver.info.help ? page.driver.info.help : ""
                     visible: text !== ""
+                    textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                }
+                Button {
+                    visible: !!page.driver && !!page.driver.info.help && /^https:/.test(page.driver.info.website)
+                    text: qsTr("Open registration page")
+                    onClicked: Qt.openUrlExternally(page.driver.info.website)
                 }
                 Repeater {
                     id: fields
@@ -76,7 +85,8 @@ AppPage {
                     }
                 }
                 Label {
-                    text: qsTr("The account is stored unencrypted on this device. Use a password you do not use anywhere else.")
+                    text: Store.encrypted() ? qsTr("The account is stored encrypted on this device.")
+                      : qsTr("The account is stored unencrypted on this device. Use a password you do not use anywhere else.")
                     visible: !!page.driver && page.driver.info.configFields.length > 0
                     opacity: 0.7
                     font.pixelSize: 12
