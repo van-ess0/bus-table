@@ -9,14 +9,16 @@ ApplicationWindow {
     height: 800
     visible: true
     title: "Bus Table"
-    // Drawn to the edges of the screen, under the status bar and the home
-    // indicator. The pages keep clear of those themselves (SafeArea).
-    flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+    // On iOS drawn to the edges of the screen, under the status bar and the home
+    // indicator; the pages keep clear of those themselves (SafeArea). Elsewhere
+    // the window keeps its usual padding by the safe area.
+    readonly property bool edgeToEdge: Qt.platform.os === "ios"
+    flags: edgeToEdge ? (Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint) : Qt.Window
     // The window pads its content by the safe area unless told not to.
-    topPadding: 0
-    bottomPadding: 0
-    leftPadding: 0
-    rightPadding: 0
+    Binding { target: window; property: "topPadding"; value: 0; when: window.edgeToEdge }
+    Binding { target: window; property: "bottomPadding"; value: 0; when: window.edgeToEdge }
+    Binding { target: window; property: "leftPadding"; value: 0; when: window.edgeToEdge }
+    Binding { target: window; property: "rightPadding"; value: 0; when: window.edgeToEdge }
     Material.theme: Material.System
     Material.accent: Material.Teal
 
@@ -179,7 +181,7 @@ ApplicationWindow {
             readonly property bool strip: SafeArea.margins.right >= 40
             readonly property real stripWidth: SafeArea.margins.right
             // The page the buttons act on.
-            readonly property Item front: (window.wide ? detail.currentItem : stack.currentItem) as Item
+            readonly property var front: window.wide ? detail.currentItem : stack.currentItem
             readonly property real button: 64
             // The status icons are centred 48 points from the right edge, a little
             // left of the middle of the strip.
@@ -194,8 +196,16 @@ ApplicationWindow {
                 y: sideItem.strip ? 176 : sideItem.SafeArea.margins.top
                 width: sideItem.strip ? sideItem.stripWidth : implicitWidth
                 height: sideItem.strip ? sideItem.button : ((detail.currentItem as AppPage)?.barContentHeight ?? 48)
-                text: "ⓘ"
-                font.pixelSize: sideItem.strip ? 34 : 24
+                contentItem: Item {
+                    implicitWidth: 44
+                    implicitHeight: 44
+                    SymbolIcon {
+                        anchors.centerIn: parent
+                        kind: "info"
+                        width: sideItem.strip ? 34 : 24
+                        height: width
+                    }
+                }
                 Accessible.name: qsTr("About")
                 onClicked: stack.push(Qt.resolvedUrl("AboutPage.qml"))
             }
@@ -207,6 +217,8 @@ ApplicationWindow {
                 width: sideItem.strip ? sideItem.stripWidth : implicitWidth
                 height: aboutButton.height
                 contentItem: Item {
+                    implicitWidth: 44
+                    implicitHeight: 44
                     CityIcon {
                         anchors.centerIn: parent
                         width: sideItem.strip ? 34 : 24
@@ -225,8 +237,16 @@ ApplicationWindow {
                 y: sideItem.height - sideItem.SafeArea.margins.bottom - height - 24
                 width: sideItem.stripWidth
                 height: sideItem.button
-                text: "↻"
-                font.pixelSize: sideItem.strip ? 34 : 24
+                contentItem: Item {
+                    implicitWidth: 44
+                    implicitHeight: 44
+                    SymbolIcon {
+                        anchors.centerIn: parent
+                        kind: "refresh"
+                        width: sideItem.strip ? 34 : 24
+                        height: width
+                    }
+                }
                 Accessible.name: qsTr("Refresh")
                 onClicked: sideItem.front.refresh()
             }

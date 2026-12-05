@@ -25,15 +25,31 @@ AppPage {
 
     ToolButton {
         visible: page.showActions
-        text: "ⓘ"
-        font.pixelSize: 24
+        contentItem: Item {
+            implicitWidth: 44
+            implicitHeight: 44
+            SymbolIcon {
+                anchors.centerIn: parent
+                kind: "info"
+                width: 24
+                height: width
+            }
+        }
         Accessible.name: qsTr("About")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("AboutPage.qml"))
     }
     ToolButton {
         visible: page.showActions
-        text: "☰"
-        font.pixelSize: 24
+        contentItem: Item {
+            implicitWidth: 44
+            implicitHeight: 44
+            CityIcon {
+                anchors.centerIn: parent
+                width: 24
+                height: width
+                color: Qt.platform.os === "ios" ? "#007aff" : "white"
+            }
+        }
         Accessible.name: qsTr("Cities")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("CitiesPage.qml"))
     }

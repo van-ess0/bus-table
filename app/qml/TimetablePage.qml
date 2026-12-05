@@ -71,8 +71,16 @@ AppPage {
 
     ToolButton {
         visible: !page.refreshInStrip
-        text: "↻"
-        font.pixelSize: 24
+        contentItem: Item {
+            implicitWidth: 44
+            implicitHeight: 44
+            SymbolIcon {
+                anchors.centerIn: parent
+                kind: "refresh"
+                width: 24
+                height: width
+            }
+        }
         Accessible.name: qsTr("Refresh")
         onClicked: page.refresh()
     }
