@@ -23,7 +23,8 @@ if(NOT APP_RELEASE STREQUAL PROJECT_VERSION)
         "keep project() here and rpm/harbour-bustable.spec the same")
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Sql)
+# SafeArea, which the pages use, came with Qt 6.9.
+find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Sql)
 qt_standard_project_setup()
 
 qt_add_executable(bustable main.cpp)
@@ -35,6 +36,8 @@ if(ANDROID)
 elseif(IOS)
     target_sources(bustable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../shared/securevault.h vault/ios.cpp)
     target_link_libraries(bustable PRIVATE "-framework Security" "-framework CoreFoundation")
+    # The native style, chosen in main.cpp; it is not named in any QML file.
+    target_link_libraries(bustable PRIVATE Qt6::qtquickcontrols2iosstyleplugin)
 endif()
 
 # QML and JavaScript are embedded with the repository layout intact,

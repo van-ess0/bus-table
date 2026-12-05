@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import "../../core"
 import "../../core/store.js" as Store
@@ -54,11 +53,12 @@ AppPage {
         TransitRequest { id: request },
         Flickable {
             anchors.fill: parent
-            contentHeight: form.height + 32
+            contentHeight: form.height + 32 + page.clearTop + page.clearBottom
+            clip: !page.glassy
             ColumnLayout {
                 id: form
                 x: 16
-                y: 16
+                y: 16 + page.clearTop
                 width: parent.width - 32
                 spacing: 16
                 Label {
@@ -107,7 +107,7 @@ AppPage {
                 Label {
                     text: page.message
                     visible: text !== ""
-                    color: page.failed ? Material.color(Material.Red) : Material.foreground
+                    color: page.failed ? page.errorColor : page.palette.text
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                 }

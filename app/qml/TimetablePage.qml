@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import "../../core"
 import "../../core/store.js" as Store
@@ -65,10 +64,16 @@ AppPage {
         changed()
     }
 
+    // Set when the window shows Refresh itself, outside the bar.
+    property bool refreshInStrip: false
+
     onInFrontChanged: if (inFront) refresh()
 
     ToolButton {
-        text: qsTr("Refresh")
+        visible: !page.refreshInStrip
+        text: "↻"
+        font.pixelSize: 24
+        Accessible.name: qsTr("Refresh")
         onClicked: page.refresh()
     }
 
@@ -78,6 +83,8 @@ AppPage {
         Timer { interval: 5000; repeat: true; running: page.inFront; onTriggered: page.now = Date.now() },
         ColumnLayout {
             anchors.fill: parent
+            anchors.topMargin: page.clearTop
+            anchors.bottomMargin: page.clearBottom
             spacing: 0
             ProgressBar {
                 indeterminate: true
@@ -109,7 +116,7 @@ AppPage {
             Label {
                 text: page.message
                 visible: text !== ""
-                color: Material.color(Material.Red)
+                color: page.errorColor
                 wrapMode: Text.Wrap
                 padding: 16
                 Layout.fillWidth: true
@@ -166,7 +173,7 @@ AppPage {
                                         parts.push(qsTr("platform %1").arg(d.platform))
                                     return parts.join(" · ")
                                 }
-                                color: d.cancelled || d.delayMinutes > 2 ? Material.color(Material.Red) : Material.foreground
+                                color: d.cancelled || d.delayMinutes > 2 ? page.errorColor : page.palette.text
                                 opacity: 0.7
                                 font.pixelSize: 12
                                 elide: Text.ElideRight

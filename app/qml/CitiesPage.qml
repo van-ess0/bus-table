@@ -33,7 +33,9 @@ AppPage {
 
     pageContent: ListView {
         anchors.fill: parent
-        clip: true
+        clip: !page.glassy
+        topMargin: page.clearTop
+        bottomMargin: page.clearBottom
         model: page.cities
         header: Label {
             width: ListView.view.width

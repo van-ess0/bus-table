@@ -66,6 +66,8 @@ AppPage {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 16
+            anchors.topMargin: 16 + page.clearTop
+            anchors.bottomMargin: 16 + page.clearBottom
             ComboBox {
                 id: cityBox
                 Layout.fillWidth: true

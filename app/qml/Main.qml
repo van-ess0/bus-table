@@ -9,6 +9,14 @@ ApplicationWindow {
     height: 800
     visible: true
     title: "Bus Table"
+    // Drawn to the edges of the screen, under the status bar and the home
+    // indicator. The pages keep clear of those themselves (SafeArea).
+    flags: Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+    // The window pads its content by the safe area unless told not to.
+    topPadding: 0
+    bottomPadding: 0
+    leftPadding: 0
+    rightPadding: 0
     Material.theme: Material.System
     Material.accent: Material.Teal
 
@@ -25,6 +33,11 @@ ApplicationWindow {
     // Wide enough for the list and a timetable side by side: tablets, and
     // foldable phones when open. It changes while the app runs.
     readonly property bool wide: width >= 600
+    // The list pane's width, and so where the dividing line falls. The list
+    // stays narrow to give the timetable the room. No API says whether a
+    // foldable is half open (the iPhone Duo reports the same screen open and
+    // half open), so the line is not centred on the hinge.
+    readonly property int split: wide ? 380 : width
     // The stop whose timetable is in the right pane, or null.
     property var shown: null
     // Whether the user chose it, rather than the app filling an empty pane.
@@ -34,6 +47,9 @@ ApplicationWindow {
 
     function timetable(view, stop, operation) {
         const page = view.push(Qt.resolvedUrl("TimetablePage.qml"), { stop: stop }, operation) as TimetablePage
+        // The window's own buttons cover the right end of the bar beside the list.
+        page.trailingInset = Qt.binding(() => window.wide && view === detail ? sideItem.inset : 0)
+        page.refreshInStrip = Qt.binding(() => sideItem.strip && (!window.wide || view === detail))
         page.changed.connect(function () {
             if (window.same(window.shown, page.stop))
                 window.shown = page.stop
@@ -111,12 +127,13 @@ ApplicationWindow {
         // All pages; on a wide screen the left pane, without timetables.
         StackView {
             id: stack
-            width: window.wide ? Math.round(parent.width < 900 ? parent.width / 2 : 380) : parent.width
+            width: window.split
             height: parent.height
             clip: true
             focus: true
             initialItem: StopsPage {
                 id: stopList
+                showActions: !window.wide && !sideItem.strip
                 selected: window.shown
                 onOpened: (stop) => window.open(stop)
                 onRemoved: (stop) => {
@@ -137,7 +154,7 @@ ApplicationWindow {
             x: stack.width
             width: 1
             height: parent.height
-            color: Material.dividerColor
+            color: window.palette.mid
         }
 
         StackView {
@@ -147,6 +164,92 @@ ApplicationWindow {
             width: parent.width - x
             height: parent.height
             clip: true
+        }
+
+        // Refresh, About and Cities. With a strip at the right of the screen (the
+        // status area of a foldable) they go in it, under the clock and signal
+        // icons: About at the top, Cities in the middle, Refresh by the thumb.
+        // Otherwise, with two panes, they are in the bar of the right pane.
+        Item {
+            id: sideItem
+            visible: strip || window.wide
+            x: window.wide ? detail.x : 0
+            width: window.wide ? detail.width : window.width
+            height: parent.height
+            readonly property bool strip: SafeArea.margins.right >= 40
+            readonly property real stripWidth: SafeArea.margins.right
+            // The page the buttons act on.
+            readonly property Item front: (window.wide ? detail.currentItem : stack.currentItem) as Item
+            readonly property real button: 64
+            // The status icons are centred 48 points from the right edge, a little
+            // left of the middle of the strip.
+            readonly property real stripX: width - 48 - stripWidth / 2
+            // White on the toolbar of the Material style; the native style's blue.
+            Material.foreground: Qt.platform.os === "ios" ? "#007aff" : "white"
+
+            ToolButton {
+                id: aboutButton
+                x: sideItem.strip ? sideItem.stripX
+                                  : citiesButton.x - width
+                y: sideItem.strip ? 176 : sideItem.SafeArea.margins.top
+                width: sideItem.strip ? sideItem.stripWidth : implicitWidth
+                height: sideItem.strip ? sideItem.button : ((detail.currentItem as AppPage)?.barContentHeight ?? 48)
+                text: "ⓘ"
+                font.pixelSize: sideItem.strip ? 34 : 24
+                Accessible.name: qsTr("About")
+                onClicked: stack.push(Qt.resolvedUrl("AboutPage.qml"))
+            }
+            ToolButton {
+                id: citiesButton
+                x: sideItem.strip ? sideItem.stripX
+                                  : sideItem.width - sideItem.SafeArea.margins.right - width
+                y: sideItem.strip ? (sideItem.height - height) / 2 : aboutButton.y
+                width: sideItem.strip ? sideItem.stripWidth : implicitWidth
+                height: aboutButton.height
+                contentItem: Item {
+                    CityIcon {
+                        anchors.centerIn: parent
+                        width: sideItem.strip ? 34 : 24
+                        height: width
+                        color: sideItem.Material.foreground
+                    }
+                }
+                font.pixelSize: sideItem.strip ? 34 : 24
+                Accessible.name: qsTr("Cities")
+                onClicked: stack.push(Qt.resolvedUrl("CitiesPage.qml"))
+            }
+            ToolButton {
+                id: refreshButton
+                visible: sideItem.strip && typeof sideItem.front?.refresh === "function"
+                x: sideItem.stripX
+                y: sideItem.height - sideItem.SafeArea.margins.bottom - height - 24
+                width: sideItem.stripWidth
+                height: sideItem.button
+                text: "↻"
+                font.pixelSize: sideItem.strip ? 34 : 24
+                Accessible.name: qsTr("Refresh")
+                onClicked: sideItem.front.refresh()
+            }
+            readonly property real inset: strip ? 0 : aboutButton.width + citiesButton.width
+        }
+
+        // Swiping in from the left edge goes back, as on iOS.
+        Item {
+            id: backEdge
+            z: 10
+            width: 28
+            height: parent.height
+            enabled: stack.depth > 1
+            DragHandler {
+                id: backDrag
+                target: null
+                xAxis.enabled: true
+                yAxis.enabled: false
+                onActiveChanged: {
+                    if (!active && centroid.position.x - centroid.pressPosition.x > 70 && stack.depth > 1)
+                        stack.pop()
+                }
+            }
         }
 
         Label {

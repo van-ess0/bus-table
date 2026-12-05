@@ -44,7 +44,11 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("bustable"));
     app.setApplicationName(QStringLiteral("bustable"));
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
+#ifdef Q_OS_IOS
+    QQuickStyle::setStyle(QStringLiteral("iOS"));
+#else
     QQuickStyle::setStyle(QStringLiteral("Material"));
+#endif
 
     NetworkFactory network;
     // Desktop builds are for development and have no encrypted store.

@@ -8,12 +8,12 @@ AppPage {
 
     pageContent: Flickable {
         anchors.fill: parent
-        contentHeight: column.height + 32
-        clip: true
+        contentHeight: column.height + 32 + page.clearTop + page.clearBottom
+        clip: !page.glassy
         ColumnLayout {
             id: column
             x: 16
-            y: 16
+            y: 16 + page.clearTop
             width: parent.width - 32
             spacing: 12
             Label { text: qsTr("Bus Table %1").arg(Qt.application.version); font.pixelSize: 18 }

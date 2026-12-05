@@ -16,25 +16,45 @@ AppPage {
     signal opened(var stop)
     signal removed(var stop)
     signal addRequested
+    // Off while the window shows them elsewhere, beside the timetable.
+    property bool showActions: true
     function reload() { stops = Store.stops() }
 
     StackView.onActivating: reload()
     Component.onCompleted: reload()
 
     ToolButton {
-        text: qsTr("About")
+        visible: page.showActions
+        text: "ⓘ"
+        font.pixelSize: 24
+        Accessible.name: qsTr("About")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("AboutPage.qml"))
     }
     ToolButton {
-        text: qsTr("Cities")
+        visible: page.showActions
+        text: "☰"
+        font.pixelSize: 24
+        Accessible.name: qsTr("Cities")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("CitiesPage.qml"))
+    }
+
+    overlays: GlassButton {
+        visible: page.glassy
+        backdrop: page.backdrop
+        anchors { right: parent.right; bottom: parent.bottom; margins: 20 }
+        anchors.bottomMargin: 20 + page.clearBottom
+        text: "+"
+        accessibleName: qsTr("Add stop")
+        onClicked: page.addRequested()
     }
 
     pageContent: [
         ListView {
             anchors.fill: parent
             model: page.stops
-            clip: true
+            clip: !page.glassy
+            topMargin: page.clearTop
+            bottomMargin: page.clearBottom + (page.glassy ? 84 : 0)
             delegate: ItemDelegate {
                 id: row
                 required property var modelData
@@ -83,6 +103,7 @@ AppPage {
             text: qsTr("No stops yet. Add one to see its departures.")
         },
         RoundButton {
+            visible: !page.glassy
             anchors { right: parent.right; bottom: parent.bottom; margins: 20 }
             width: 64
             height: 64

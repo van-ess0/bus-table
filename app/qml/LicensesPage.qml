@@ -16,7 +16,9 @@ AppPage {
     pageContent: ListView {
         anchors.fill: parent
         anchors.margins: 16
-        clip: true
+        topMargin: page.clearTop
+        bottomMargin: page.clearBottom
+        clip: !page.glassy
         spacing: 12
         model: page.paragraphs
         delegate: Label {
