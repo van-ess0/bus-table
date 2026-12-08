@@ -26,3 +26,7 @@ local.properties
 *.sqlite
 RPMS/
 *.rpm
+
+# Release signing: local only, not part of the project
+tools/sign-android.sh
+tools/SIGNING.md

@@ -13,7 +13,7 @@ its providers and is subject to their terms.
 |---|---|---|---|---|
 | Berlin and Brandenburg | bus, tram, U-Bahn, S-Bahn, trains, ferries | [v6.bvg.transport.rest](https://v6.bvg.transport.rest/) (community) | no | yes |
 | [Bern](../drivers/bern/README.md) | bus, tram, S-Bahn, trains | [transport.opendata.ch](https://transport.opendata.ch/docs.html) (community) | no | yes |
-| [Helsinki region](../drivers/helsinki/README.md) | bus, tram, metro, commuter trains, ferries | Digitransit (HSL) | key | **no**, written from the documentation |
+| [Helsinki region](../drivers/helsinki/README.md) | bus, tram, metro, commuter trains, ferries | Digitransit (HSL) | key | yes, by hand |
 | [London](../drivers/london/README.md) | bus, tram, Underground, DLR, Overground, Elizabeth line, river buses | Transport for London | key | without a key only |
 | Madrid | EMT buses | EMT MobilityLabs | account | yes |
 | [Oslo and Akershus](../drivers/oslo/README.md) | bus, tram, metro, trains, ferries | Entur | no | yes |
