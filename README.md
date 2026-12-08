@@ -86,13 +86,13 @@ The release being worked on is written in `rpm/harbour-bustable.spec` and in
 `project()` of `app/CMakeLists.txt`, where `QT_ANDROID_VERSION_CODE` goes up
 with each release. A build of the tag `v<version>` carries exactly that
 version; CI fails if tag and sources differ. Every other build adds the commit
-([tools/version.sh](tools/version.sh)): `0.2+1a2b3c4`, or on Sailfish OS
-`0.2+202612050130.1a2b3c4`, with the commit time so that newer builds install
+([tools/version.sh](tools/version.sh)): `0.3+1a2b3c4`, or on Sailfish OS
+`0.3+202612050130.1a2b3c4`, with the commit time so that newer builds install
 as upgrades. File names, artifact names and the About page show it. iOS bundle
 metadata keeps the plain number, as Apple requires. CI puts the commit into the
-RPM release: `harbour-bustable-0.2-202612050130.1a2b3c4.aarch64.rpm`. Harbour
+RPM release: `harbour-bustable-0.3-202612050130.1a2b3c4.aarch64.rpm`. Harbour
 allows only numbers there, so `sfdk check` rejects such development builds;
-release builds are `0.2-1`. A local `sfdk` build keeps the file name the SDK
+release builds are `0.3-1`. A local `sfdk` build keeps the file name the SDK
 gives it.
 
 It needs no secrets. It uses only GitHub's own actions, pinned to commits. Qt

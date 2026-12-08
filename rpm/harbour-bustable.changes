@@ -1,3 +1,7 @@
+* Tue Dec 08 2026 van-ess0 <https://github.com/van-ess0> 0.3-1
+- Android and iOS widgets can show their own choice of lines. Nothing new on
+  Sailfish OS.
+
 * Sat Dec 05 2026 van-ess0 <https://github.com/van-ess0> 0.2-1
 - Favorite cities: only they are listed when adding a stop.
 - Helsinki: stops split by platform can be saved as one.
