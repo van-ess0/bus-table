@@ -10,6 +10,7 @@ import android.os.Build;
 import android.util.Log;
 import android.util.SparseArray;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -51,6 +52,10 @@ public class RefreshJob extends JobService {
                     .put("stop", stop)
                     .put("settings", account.isEmpty() ? new JSONObject() : new JSONObject(account))
                     .put("now", System.currentTimeMillis());
+            JSONArray lines = Stops.lines(this, widget);
+            if (lines != null) {
+                request.put("lines", lines);
+            }
             Engine engine = new Engine(this, request, result -> {
                 running.remove(widget);
                 Stops.keep(this, widget, result);

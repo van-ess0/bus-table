@@ -16,6 +16,8 @@ struct Departure: Decodable {
 
 struct Answer: Decodable {
     var departures: [Departure] = []
+    // Every line found, shown or not.
+    var lines: [String] = []
     var error = ""
     var attribution = ""
 }
@@ -30,14 +32,16 @@ final class Engine {
     private var context: JSContext?
     private var done: ((Answer) -> Void)?
 
-    static func load(_ stop: SavedStop, settings: Any, now: Date) async -> Answer {
+    // "lines": the widget's own choice, nil to follow the stop's filter.
+    static func load(_ stop: SavedStop, settings: Any, lines: [String]? = nil, now: Date) async -> Answer {
         let engine = Engine()
         return await withCheckedContinuation { continuation in
-            engine.start(stop, settings: settings, now: now) { continuation.resume(returning: $0) }
+            engine.start(stop, settings: settings, lines: lines, now: now) { continuation.resume(returning: $0) }
         }
     }
 
-    private func start(_ stop: SavedStop, settings: Any, now: Date, done: @escaping (Answer) -> Void) {
+    private func start(_ stop: SavedStop, settings: Any, lines: [String]?, now: Date,
+                       done: @escaping (Answer) -> Void) {
         queue.async {
             self.done = done
             // Keeps the engine alive until the answer, or until time is up.
@@ -75,11 +79,14 @@ final class Engine {
             let host = JSValue(newObjectIn: context)
             host?.setObject(send, forKeyedSubscript: "send" as NSString)
             host?.setObject(finished, forKeyedSubscript: "finished" as NSString)
-            let job: [String: Any] = [
+            var job: [String: Any] = [
                 "stop": stopObject,
                 "settings": settings,
                 "now": (now.timeIntervalSince1970 * 1000).rounded()
             ]
+            if let lines = lines {
+                job["lines"] = lines
+            }
             context.objectForKeyedSubscript("Widget")?
                 .invokeMethod("load", withArguments: [job, host as Any])
         }

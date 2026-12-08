@@ -39,12 +39,29 @@ struct StopQuery: EntityQuery {
     }
 }
 
+// The lines of the chosen stop: those of its filter, and those departing now.
+struct LineOptions: DynamicOptionsProvider {
+    @IntentParameterDependency<SelectStop>(\.$stop)
+    var selection
+
+    func results() async throws -> [String] {
+        let chosen: StopEntity? = selection?.stop
+        guard let stop = Shared.stops().first(where: { $0.key == chosen?.id }) else { return [] }
+        let answer = await Engine.load(stop, settings: Shared.account(stop.provider), now: Date())
+        return stop.lines + answer.lines.filter { !stop.lines.contains($0) }
+    }
+}
+
 struct SelectStop: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Stop"
     static var description = IntentDescription("Choose one of your saved stops.")
 
     @Parameter(title: "Stop")
     var stop: StopEntity?
+
+    // None: the lines the app shows for the stop.
+    @Parameter(title: "Lines", optionsProvider: LineOptions())
+    var lines: [String]?
 }
 
 struct Board: TimelineEntry {
@@ -92,7 +109,8 @@ struct Provider: AppIntentTimelineProvider {
                 : "Edit the widget to choose a stop."
             return Board(date: now, message: message)
         }
-        let result = await Engine.load(stop, settings: Shared.account(stop.provider), now: now)
+        let lines = configuration.lines.flatMap { $0.isEmpty ? nil : $0 }
+        let result = await Engine.load(stop, settings: Shared.account(stop.provider), lines: lines, now: now)
         let message = !result.error.isEmpty
             ? result.error
             : (result.departures.isEmpty ? "No upcoming departures" : "")

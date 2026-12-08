@@ -39,17 +39,20 @@ function reply(number, status, text) {
 }
 
 // Loads the departures of a saved stop and calls host.finished(result as JSON):
-// { departures, error, attribution }. "job" is { stop, settings, now }.
+// { departures, lines, error, attribution }. "job" is { stop, settings, now } and
+// optionally "lines", the widget's own choice of lines ([] for every line) in
+// place of the stop's filter. The result's "lines" are all that were found.
 function load(job, host) {
     var stop = job.stop;
     var driver = Registry.get(stop.provider);
     var attribution = driver ? driver.info.attribution : "";
     var options = { http: transport(host), now: job.now };
     Transit.departures(stop.provider, stop.id, job.settings || {}, function (error, list) {
-        var shown = Transit.filterByLines(list || [], stop.lines).slice(0, 30);
+        var shown = Transit.filterByLines(list || [], job.lines || stop.lines).slice(0, 30);
         host.finished(JSON.stringify({
             error: error ? error.message : "",
             attribution: attribution,
+            lines: Transit.lineNames(list || []),
             departures: shown.map(function (d) {
                 return {
                     line: d.line, direction: d.direction, color: Transit.modeColor(d.mode),

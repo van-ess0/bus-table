@@ -10,7 +10,7 @@ import org.json.JSONObject;
 
 import io.github.van_ess0.bustable.Vault;
 
-/** What the widgets know: the saved stops, which one each shows, and its last departures. */
+/** What the widgets know: the saved stops, which one and which lines each shows, and its last departures. */
 final class Stops {
     static final String TAG = "bustable";
     private static final String PREFERENCES = "widgets";
@@ -43,8 +43,25 @@ final class Stops {
         return null;
     }
 
-    static void choose(Context context, int widget, JSONObject stop) {
-        preferences(context).edit()
+    /** The lines chosen for a widget, empty for every line; null to follow the app's filter. */
+    static JSONArray lines(Context context, int widget) {
+        String text = preferences(context).getString("lines." + widget, null);
+        try {
+            return text == null ? null : new JSONArray(text);
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    /** "lines" as {@link #lines} returns them. */
+    static void choose(Context context, int widget, JSONObject stop, JSONArray lines) {
+        SharedPreferences.Editor editor = preferences(context).edit();
+        if (lines == null) {
+            editor.remove("lines." + widget);
+        } else {
+            editor.putString("lines." + widget, lines.toString());
+        }
+        editor
                 .putString("provider." + widget, stop.optString("provider"))
                 .putString("stop." + widget, stop.optString("id"))
                 .remove("result." + widget)
@@ -96,6 +113,7 @@ final class Stops {
         preferences(context).edit()
                 .remove("provider." + widget)
                 .remove("stop." + widget)
+                .remove("lines." + widget)
                 .remove("result." + widget)
                 .remove("updated." + widget)
                 .remove("tried." + widget)

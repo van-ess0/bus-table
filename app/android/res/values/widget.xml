@@ -11,6 +11,12 @@
     <string name="widget_name">Departures</string>
     <string name="widget_description">Next departures of one of your stops</string>
     <string name="widget_which">Which stop?</string>
+    <string name="widget_which_lines">Which lines?</string>
+    <string name="widget_lines_hint">With all or nothing ticked, every line is shown.</string>
+    <string name="widget_select_all">Select all</string>
+    <string name="widget_deselect_all">Deselect all</string>
+    <string name="widget_other_stop">Other stop</string>
+    <string name="widget_done">Done</string>
     <string name="widget_choose">Tap to choose a stop</string>
     <string name="widget_no_stops">No stops yet. Add one in Bus Table, then come back.</string>
     <string name="widget_open">Open Bus Table</string>

@@ -49,6 +49,20 @@ test("a widget loads the departures of a stop through its host", () => {
     check(widget);
 });
 
+test("a widget may choose its own lines", () => {
+    const both = [[200, { departures: [departure("M4", 3), departure("M5", 4)] }]];
+    const shown = (lines) => {
+        const answering = host(widget, [...both]);
+        widget.load({ stop, settings: {}, now, lines }, answering);
+        // Every line found is offered, whatever is shown.
+        assert.deepEqual(answering.result.lines, ["M4", "M5"]);
+        return answering.result.departures.map((d) => d.line);
+    };
+    assert.deepEqual(shown(["M5"]), ["M5"]);
+    assert.deepEqual(shown([]), ["M4", "M5"]);
+    assert.deepEqual(shown(undefined), ["M4"]);
+});
+
 test("a widget reports errors", () => {
     const offline = host(widget, [[0, null]]);
     widget.load({ stop, now }, offline);

@@ -3,11 +3,15 @@
 ## Android
 
 Add the **Departures** widget of Bus Table to the home screen and choose one of
-your saved stops. It shows the next departures that pass the stop's line filter.
+your saved stops, then its lines. Ticked at first are the lines of the stop's
+filter in the app; leave them like that and the widget follows the app, or tick
+others to give this widget its own (all or nothing ticked shows every line;
+there are buttons to select and deselect all). The list has the lines of the
+filter and those departing at the moment.
 
-- Tap ↻ to load now, or anywhere else to open the app. To change the stop,
-  long-press the widget and reconfigure it (Android 12 and later), or remove and
-  add it.
+- Tap ↻ to load now, or anywhere else to open the app. To change the stop or the
+  lines, long-press the widget and reconfigure it (Android 12 and later), or
+  remove and add it.
 - While the screen is on it reloads about every ten minutes, and Android decides
   the exact moment. Departures that have left are removed in between.
 - Times are clock times; `~` marks timetable times without live data.
@@ -15,7 +19,8 @@ your saved stops. It shows the next departures that pass the stop's line filter.
 ## iOS
 
 Needs iOS 17. Add the **Departures** widget of Bus Table, then edit the widget to
-choose the stop. iOS decides how often a widget may reload, usually far less
+choose the stop and, if wanted, lines of its own; with none chosen it follows the
+stop's filter in the app. After changing the stop, choose the lines again. iOS decides how often a widget may reload, usually far less
 often than every ten minutes under heavy use; departures that have left are
 removed in between.
 
