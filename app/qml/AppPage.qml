@@ -25,12 +25,33 @@ Page {
     readonly property real barContentHeight: glassy ? 44 : 56
     // Room at the right end of the bar that something else covers.
     property real trailingInset: 0
-    readonly property color errorColor: glassy ? "#ff3b30" : "#f44336"
+    // The colors of the Android design; iOS keeps those of its style.
+    readonly property Tokens t: Tokens { }
+    readonly property color errorColor: glassy ? "#ff3b30" : t.error
+    readonly property color bgColor: glassy ? palette.window : t.bg
+    readonly property color surfaceColor: glassy ? palette.base : t.surface
+    readonly property color surfaceVariantColor: glassy ? palette.button : t.surfaceVariant
+    readonly property color dividerColor: glassy ? palette.mid : t.divider
+    readonly property color textColor: glassy ? palette.text : t.text
+    readonly property color textSecondaryColor: glassy ? Qt.alpha(palette.text, 0.7) : t.textSecondary
+    readonly property color textTertiaryColor: glassy ? Qt.alpha(palette.text, 0.5) : t.textTertiary
+    readonly property color primaryColor: glassy ? palette.highlight : t.primary
+
+    background: Rectangle { color: page.bgColor }
 
     header: ToolBar {
         id: classicBar
         visible: !page.glassy
         height: page.glassy ? 0 : page.barContentHeight
+        background: Rectangle {
+            color: page.bgColor
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: page.dividerColor
+            }
+        }
     }
 
     // What the bar shows, in whichever bar is used.
@@ -38,18 +59,27 @@ Page {
         parent: page.glassy ? glassSlot : classicBar.contentItem
         anchors.fill: parent
         ToolButton {
-            visible: page.StackView.index > 0
-            text: page.glassy ? "‹" : "←"
-            font.pixelSize: page.glassy ? 38 : 22
+            visible: page.StackView.index > 0 && page.glassy
+            text: "‹"
+            font.pixelSize: 38
+            Accessible.name: qsTr("Back")
+            onClicked: page.StackView.view.pop()
+        }
+        IconButton {
+            visible: page.StackView.index > 0 && !page.glassy
+            kind: "back"
+            iconColor: page.textColor
+            Layout.leftMargin: 4
             Accessible.name: qsTr("Back")
             onClicked: page.StackView.view.pop()
         }
         Label {
             text: page.title
-            font.pixelSize: page.glassy ? 20 : 18
-            font.weight: page.glassy ? Font.DemiBold : Font.Normal
+            font.pixelSize: 20
+            font.weight: page.glassy ? Font.DemiBold : Font.Medium
+            color: page.glassy ? palette.windowText : page.textColor
             elide: Text.ElideRight
-            leftPadding: page.StackView.index > 0 ? 0 : 16
+            leftPadding: page.StackView.index > 0 ? (page.glassy ? 0 : 4) : 16
             Layout.fillWidth: true
         }
         Row { id: actionRow }
@@ -60,7 +90,7 @@ Page {
     Item {
         id: stage
         anchors.fill: parent
-        Rectangle { anchors.fill: parent; color: page.palette.window }
+        Rectangle { anchors.fill: parent; color: page.bgColor }
         // Beside a status area or a camera at the side, the content keeps clear.
         Item {
             id: holder

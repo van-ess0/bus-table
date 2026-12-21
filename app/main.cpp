@@ -4,6 +4,7 @@
 #include <QQmlContext>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QQuickStyle>
+#include <QVariantMap>
 
 #include "netguard.h"
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
@@ -22,18 +23,24 @@ class NetworkFactory : public QQmlNetworkAccessManagerFactory
     }
 };
 
-// The licenses that have to accompany the app, shown on the Licenses page.
-QString legalTexts()
+// The licenses that have to accompany the app, keyed for the Licenses page.
+QVariantMap legalTexts()
 {
-    QString all;
-    const auto names = {"THIRD_PARTY_NOTICES.md", "LICENSE", "licenses/LGPL-3.0.txt",
-                        "licenses/GPL-3.0.txt", "licenses/Apache-2.0.txt"};
-    for (const char *name : names) {
-        QFile file(QStringLiteral(":/") + QLatin1String(name));
-        if (file.open(QIODevice::ReadOnly))
-            all += QString::fromUtf8(file.readAll()) + QStringLiteral("\n\n");
+    QVariantMap texts;
+    const struct {
+        const char *id;
+        const char *path;
+    } files[] = {
+        {"notices", "THIRD_PARTY_NOTICES.md"}, {"mit", "LICENSE"},
+        {"lgpl", "licenses/LGPL-3.0.txt"},     {"gpl", "licenses/GPL-3.0.txt"},
+        {"apache", "licenses/Apache-2.0.txt"},
+    };
+    for (const auto &file : files) {
+        QFile input(QStringLiteral(":/") + QLatin1String(file.path));
+        if (input.open(QIODevice::ReadOnly))
+            texts.insert(QLatin1String(file.id), QString::fromUtf8(input.readAll()));
     }
-    return all;
+    return texts;
 }
 
 } // namespace

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Controls.Material
 import "../../core/store.js" as Store
 import "../../core/registry.js" as Registry
 
@@ -18,13 +19,19 @@ AppPage {
     signal addRequested
     // Off while the window shows them elsewhere, beside the timetable.
     property bool showActions: true
+    // In the narrow left pane of the wide layout: the empty state drops its picture.
+    property bool compact: false
+    function cityOf(stop) {
+        var driver = Registry.get(stop.provider)
+        return driver ? driver.info.name : stop.provider
+    }
     function reload() { stops = Store.stops() }
 
     StackView.onActivating: reload()
     Component.onCompleted: reload()
 
     ToolButton {
-        visible: page.showActions
+        visible: page.showActions && page.glassy
         contentItem: Item {
             implicitWidth: 44
             implicitHeight: 44
@@ -39,7 +46,7 @@ AppPage {
         onClicked: page.StackView.view.push(Qt.resolvedUrl("AboutPage.qml"))
     }
     ToolButton {
-        visible: page.showActions
+        visible: page.showActions && page.glassy
         contentItem: Item {
             implicitWidth: 44
             implicitHeight: 44
@@ -47,11 +54,30 @@ AppPage {
                 anchors.centerIn: parent
                 width: 24
                 height: width
-                color: Qt.platform.os === "ios" ? "#007aff" : "white"
+                color: "#007aff"
             }
         }
         Accessible.name: qsTr("Cities")
         onClicked: page.StackView.view.push(Qt.resolvedUrl("CitiesPage.qml"))
+    }
+    IconButton {
+        visible: page.showActions && !page.glassy
+        kind: "info"
+        iconColor: page.t.text
+        Accessible.name: qsTr("About")
+        onClicked: page.StackView.view.push(Qt.resolvedUrl("AboutPage.qml"))
+    }
+    IconButton {
+        visible: page.showActions && !page.glassy
+        kind: "cities"
+        iconColor: page.t.text
+        Accessible.name: qsTr("Cities")
+        onClicked: page.StackView.view.push(Qt.resolvedUrl("CitiesPage.qml"))
+    }
+    Item {
+        visible: !page.glassy
+        width: 4
+        height: 1
     }
 
     overlays: GlassButton {
@@ -65,13 +91,9 @@ AppPage {
     }
 
     pageContent: [
-        ListView {
-            anchors.fill: parent
-            model: page.stops
-            clip: !page.glassy
-            topMargin: page.clearTop
-            bottomMargin: page.clearBottom + (page.glassy ? 84 : 0)
-            delegate: ItemDelegate {
+        Component {
+            id: iosRow
+            ItemDelegate {
                 id: row
                 required property var modelData
                 width: ListView.view.width
@@ -89,9 +111,8 @@ AppPage {
                         }
                         Label {
                             text: {
-                                var driver = Registry.get(row.modelData.provider)
-                                var city = driver ? driver.info.name : row.modelData.provider
-                                return row.modelData.lines.length ? city + " · " + row.modelData.lines.join(", ") : city
+                                var city = page.cityOf(row.modelData)
+                                return row.modelData.lines.length ? city + " \u00b7 " + row.modelData.lines.join(", ") : city
                             }
                             opacity: 0.6
                             elide: Text.ElideRight
@@ -99,7 +120,7 @@ AppPage {
                         }
                     }
                     ToolButton {
-                        text: "×"
+                        text: "\u00d7"
                         font.pixelSize: 22
                         Accessible.name: qsTr("Remove stop")
                         onClicked: {
@@ -110,22 +131,233 @@ AppPage {
                 }
             }
         },
+        Component {
+            id: androidRow
+            ItemDelegate {
+                id: arow
+                required property var modelData
+                required property int index
+                readonly property var chips: {
+                    var all = modelData.lines || []
+                    var shown = all.slice(0, 3)
+                    if (all.length > 3)
+                        shown.push("+" + (all.length - 3))
+                    return shown
+                }
+                width: ListView.view.width
+                implicitHeight: 72
+                padding: 0
+                spacing: 0
+                highlighted: !!page.selected && page.selected.provider === modelData.provider
+                             && page.selected.id === modelData.id
+                Accessible.name: modelData.name + ", " + page.cityOf(modelData)
+                                 + (modelData.lines.length ? ", " + modelData.lines.join(", ") : "")
+                onClicked: page.opened(modelData)
+                background: Rectangle {
+                    readonly property color base: arow.highlighted ? page.t.selected : page.t.surface
+                    color: arow.down ? Qt.tint(base, page.t.pressed) : base
+                    Behavior on color { ColorAnimation { duration: arow.down ? 0 : 100 } }
+                    border.width: arow.visualFocus ? 2 : 1
+                    border.color: arow.visualFocus ? page.t.primary : page.t.divider
+                    topLeftRadius: arow.index === 0 ? 12 : 0
+                    topRightRadius: arow.index === 0 ? 12 : 0
+                    bottomLeftRadius: arow.index === arow.ListView.view.count - 1 ? 12 : 0
+                    bottomRightRadius: arow.index === arow.ListView.view.count - 1 ? 12 : 0
+                    Rectangle {
+                        visible: arow.highlighted
+                        x: 1
+                        y: 16
+                        width: 3
+                        height: arow.height - 32
+                        radius: 1.5
+                        color: page.t.primary
+                    }
+                }
+                contentItem: RowLayout {
+                    spacing: 8
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 16
+                        spacing: 2
+                        Label {
+                            text: arow.modelData.name
+                            font.pixelSize: 16
+                            font.weight: Font.Medium
+                            color: page.t.text
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        RowLayout {
+                            spacing: 6
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 20
+                            Label {
+                                text: page.cityOf(arow.modelData)
+                                font.pixelSize: 14
+                                color: page.t.textSecondary
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            Repeater {
+                                model: arow.chips
+                                Rectangle {
+                                    id: chip
+                                    required property string modelData
+                                    Layout.preferredHeight: 20
+                                    Layout.preferredWidth: Math.min(56, chipLabel.implicitWidth + 12)
+                                    radius: 6
+                                    color: arow.highlighted ? (page.t.dark ? "#2B4643" : "#C9E3DF")
+                                                            : page.t.surfaceVariant
+                                    Label {
+                                        id: chipLabel
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: 6
+                                        width: chip.width - 12
+                                        text: chip.modelData
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: page.t.textSecondary
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    IconButton {
+                        kind: "delete"
+                        iconSize: 20
+                        iconColor: page.t.textSecondary
+                        Layout.rightMargin: 4
+                        Accessible.name: qsTr("Remove stop")
+                        Accessible.description: arow.modelData.name
+                        onClicked: {
+                            removeDialog.stop = arow.modelData
+                            removeDialog.open()
+                        }
+                    }
+                }
+            }
+        },
+        ListView {
+            id: list
+            property real lastY: 0
+            anchors {
+                fill: parent
+                leftMargin: page.glassy ? 0 : 12
+                rightMargin: page.glassy ? 0 : 12
+            }
+            visible: page.stops.length > 0
+            model: page.stops
+            clip: !page.glassy
+            spacing: page.glassy ? 0 : -1
+            topMargin: page.glassy ? page.clearTop : 12 + page.clearTop
+            bottomMargin: page.clearBottom + (page.glassy ? 84 : 88)
+            delegate: page.glassy ? iosRow : androidRow
+            onContentYChanged: {
+                if (!(contentHeight > height)) {
+                    fab.extended = true
+                } else if (moving && contentY - lastY > 4) {
+                    fab.extended = false
+                } else if (lastY - contentY > 4 || atYBeginning) {
+                    fab.extended = true
+                }
+                lastY = contentY
+            }
+        },
+        ColumnLayout {
+            visible: page.stops.length === 0 && !page.glassy
+            width: Math.min(parent.width - 48, 280)
+            x: (parent.width - width) / 2
+            y: parent.height * 0.4 - height / 2
+            spacing: 16
+            StopsEmptyArt {
+                visible: !page.compact
+                Layout.alignment: Qt.AlignHCenter
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: 16
+                lineHeight: 1.4
+                color: page.t.text
+                text: qsTr("No stops yet. Add one to see its departures.")
+            }
+            AppButton {
+                id: addButton
+                kind: "primary"
+                text: qsTr("Add stop")
+                Layout.alignment: Qt.AlignHCenter
+                contentItem: Row {
+                    spacing: 8
+                    SymbolIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: "add"
+                        width: 20
+                        height: 20
+                        color: addButton.labelColor
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: addButton.text
+                        font: addButton.font
+                        color: addButton.labelColor
+                    }
+                }
+                Accessible.name: qsTr("Add stop")
+                onClicked: page.addRequested()
+            }
+        },
         Label {
             anchors.centerIn: parent
             width: parent.width - 48
-            visible: page.stops.length === 0
+            visible: page.stops.length === 0 && page.glassy
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: qsTr("No stops yet. Add one to see its departures.")
         },
-        RoundButton {
-            visible: !page.glassy
-            anchors { right: parent.right; bottom: parent.bottom; margins: 20 }
-            width: 64
-            height: 64
-            text: "+"
-            font.pixelSize: 28
-            highlighted: true
+        Button {
+            id: fab
+            property bool extended: true
+            visible: !page.glassy && page.stops.length > 0
+            anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16 }
+            anchors.bottomMargin: 16 + page.clearBottom
+            height: 56
+            width: extended ? 16 + 24 + 12 + fabLabel.implicitWidth + 20 : 56
+            padding: 0
+            text: qsTr("Add stop")
+            font.pixelSize: 14
+            font.weight: Font.Medium
+            font.capitalization: Font.MixedCase
+            Material.background: page.t.primaryContainer
+            Material.foreground: page.t.contentOnPrimaryContainer
+            Material.elevation: 3
+            Material.roundedScale: Material.LargeScale
+            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            contentItem: Item {
+                clip: true
+                Row {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 12
+                    SymbolIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: "add"
+                        width: 24
+                        height: 24
+                        color: page.t.contentOnPrimaryContainer
+                    }
+                    Label {
+                        id: fabLabel
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: fab.text
+                        font: fab.font
+                        color: page.t.contentOnPrimaryContainer
+                        opacity: fab.extended ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                    }
+                }
+            }
             Accessible.name: qsTr("Add stop")
             onClicked: page.addRequested()
         },
@@ -133,14 +365,70 @@ AppPage {
             id: removeDialog
             property var stop
             anchors.centerIn: parent
-            width: parent.width - 48
+            width: Math.min(parent.width - 48, 320)
             modal: true
+            padding: 24
+            topPadding: 0
             title: qsTr("Remove stop?")
             standardButtons: Dialog.Ok | Dialog.Cancel
-            Label {
+            Material.elevation: 6
+            background: Rectangle {
+                radius: 28
+                color: page.t.surface
+            }
+            Overlay.modal: Rectangle { color: page.t.scrim }
+            header: Label {
+                text: removeDialog.title
+                font.pixelSize: 20
+                font.weight: Font.Medium
+                color: page.t.text
+                elide: Text.ElideRight
+                leftPadding: 24
+                rightPadding: 24
+                topPadding: 24
+                bottomPadding: 16
+            }
+            footer: DialogButtonBox {
+                alignment: Qt.AlignRight
+                spacing: 8
+                leftPadding: 16
+                rightPadding: 16
+                topPadding: 0
+                bottomPadding: 16
+                background: null
+                delegate: AppButton {
+                    id: boxButton
+                    kind: "text"
+                    contentItem: Label {
+                        text: boxButton.text
+                        font: boxButton.font
+                        color: boxButton.DialogButtonBox.buttonRole === DialogButtonBox.AcceptRole
+                               ? page.t.error : page.t.primary
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+            }
+            Column {
                 width: parent.width
-                wrapMode: Text.Wrap
-                text: removeDialog.stop ? removeDialog.stop.name : ""
+                spacing: 4
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    font.pixelSize: 16
+                    font.weight: Font.Medium
+                    color: page.t.text
+                    text: removeDialog.stop ? removeDialog.stop.name : ""
+                }
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 14
+                    color: page.t.textSecondary
+                    text: removeDialog.stop ? page.cityOf(removeDialog.stop) : ""
+                }
             }
             onAccepted: {
                 Store.removeStop(stop.provider, stop.id)

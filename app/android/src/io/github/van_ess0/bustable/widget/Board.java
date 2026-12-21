@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -21,8 +22,8 @@ import io.github.van_ess0.bustable.R;
 /** Draws one widget. */
 final class Board {
     /** Heights in dp, as laid out in res/layout/widget*.xml. */
-    private static final int ROW = 26;
-    private static final int AROUND_ROWS = 72;
+    private static final int ROW = 28;
+    private static final int AROUND_ROWS = 84;
 
     private Board() {
     }
@@ -36,19 +37,23 @@ final class Board {
         if (stop == null) {
             views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name));
             views.setViewVisibility(R.id.widget_refresh, View.GONE);
-            message(views, context.getString(R.string.widget_choose));
+            message(views, context.getString(R.string.widget_choose), R.drawable.ic_widget_choose,
+                    context.getColor(R.color.widget_accent));
             views.setTextViewText(R.id.widget_footer, "");
             views.setOnClickPendingIntent(R.id.widget_root, configure(context, widget));
             manager.updateAppWidget(widget, views);
             return false;
         }
 
+        Bundle options = manager.getAppWidgetOptions(widget);
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
+        boolean narrow = width < 230;
         views.setTextViewText(R.id.widget_title, stop.optString("name"));
         views.setViewVisibility(R.id.widget_refresh, View.VISIBLE);
         views.setOnClickPendingIntent(R.id.widget_refresh, StopWidget.refresh(context, widget));
         views.setOnClickPendingIntent(R.id.widget_root, open(context));
 
-        int height = manager.getAppWidgetOptions(widget).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180);
         int room = Math.max(1, (height - AROUND_ROWS) / ROW);
         JSONObject result = Stops.result(context, widget);
         JSONArray departures = result == null ? null : result.optJSONArray("departures");
@@ -63,24 +68,28 @@ final class Board {
             if (shown == 0) {
                 first = departure.optLong("time");
             }
-            views.addView(R.id.widget_rows, row(context, departure));
+            views.addView(R.id.widget_rows, row(context, departure, narrow));
             shown++;
         }
 
         String error = result == null ? "" : result.optString("error");
-        if (loading || result == null) {
-            message(views, context.getString(R.string.widget_loading));
+        int secondary = context.getColor(R.color.widget_secondary);
+        // Too little height for an icon above the text.
+        boolean icons = height >= 130;
+        if (shown > 0) {
+            // Stale rows are better than a blank card.
+            views.setViewVisibility(R.id.widget_state, View.GONE);
+        } else if (loading || result == null) {
+            message(views, context.getString(R.string.widget_loading), 0, secondary);
         } else if (!error.isEmpty()) {
-            message(views, error);
-        } else if (shown == 0) {
-            message(views, context.getString(R.string.widget_none));
+            message(views, error, icons ? R.drawable.ic_widget_error : 0, secondary);
         } else {
-            views.setViewVisibility(R.id.widget_message, View.GONE);
+            message(views, context.getString(R.string.widget_none), icons ? R.drawable.ic_widget_empty : 0, secondary);
         }
 
         long updated = Stops.updated(context, widget);
         StringBuilder footer = new StringBuilder(result == null ? "" : result.optString("attribution"));
-        if (updated > 0) {
+        if (updated > 0 && !narrow) {
             footer.append(" · ").append(context.getString(R.string.widget_updated, clock(context, updated)));
         }
         views.setTextViewText(R.id.widget_footer, footer);
@@ -94,21 +103,29 @@ final class Board {
         return shown < room;
     }
 
-    private static void message(RemoteViews views, String text) {
-        views.setViewVisibility(R.id.widget_message, View.VISIBLE);
+    /** Shows the centred state block; icon 0 hides the icon. */
+    private static void message(RemoteViews views, String text, int icon, int color) {
+        views.setViewVisibility(R.id.widget_state, View.VISIBLE);
         views.setTextViewText(R.id.widget_message, text);
+        views.setTextColor(R.id.widget_message, color);
+        views.setViewVisibility(R.id.widget_state_icon, icon == 0 ? View.GONE : View.VISIBLE);
+        if (icon != 0) {
+            views.setImageViewResource(R.id.widget_state_icon, icon);
+        }
     }
 
-    private static RemoteViews row(Context context, JSONObject departure) {
+    private static RemoteViews row(Context context, JSONObject departure, boolean narrow) {
         RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
         row.setTextViewText(R.id.widget_line, departure.optString("line"));
-        row.setInt(R.id.widget_line, "setBackgroundColor", Color.parseColor(departure.optString("color", "#95276e")));
+        row.setInt(R.id.widget_line_bg, "setColorFilter", Color.parseColor(departure.optString("color", "#95276e")));
         row.setTextViewText(R.id.widget_direction, departure.optString("direction"));
         boolean cancelled = departure.optBoolean("cancelled");
         int delay = departure.optInt("delayMinutes");
         String time = clock(context, departure.optLong("time"));
         if (!departure.optBoolean("realtime")) {
+            // Typeface cannot be set remotely, so scheduled times differ by colour and the tilde.
             time = "~" + time;
+            row.setTextColor(R.id.widget_time, context.getColor(R.color.widget_secondary));
         }
         row.setTextViewText(R.id.widget_time, time);
         if (cancelled) {
@@ -117,6 +134,10 @@ final class Board {
         }
         if (cancelled || delay > 2) {
             row.setTextColor(R.id.widget_time, context.getColor(R.color.widget_late));
+        }
+        if (delay > 2 && !cancelled && !narrow) {
+            row.setViewVisibility(R.id.widget_delay, View.VISIBLE);
+            row.setTextViewText(R.id.widget_delay, "+" + delay);
         }
         return row;
     }

@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -73,20 +74,33 @@ public class ConfigureActivity extends Activity {
         this.<TextView>findViewById(R.id.configure_title).setText(R.string.widget_which);
         findViewById(R.id.configure_lines_page).setVisibility(View.GONE);
         JSONArray stops = Stops.saved(this);
-        List<String> names = new ArrayList<>();
+        List<String[]> rows = new ArrayList<>();
         for (int i = 0; i < stops.length(); i++) {
             JSONObject stop = stops.optJSONObject(i);
             JSONArray lines = stop.optJSONArray("lines");
-            StringBuilder name = new StringBuilder(stop.optString("name")).append('\n').append(stop.optString("city"));
+            StringBuilder detail = new StringBuilder(stop.optString("city"));
             for (int j = 0; lines != null && j < lines.length(); j++) {
-                name.append(j == 0 ? " · " : ", ").append(lines.optString(j));
+                detail.append(j == 0 ? " · " : ", ").append(lines.optString(j));
             }
-            names.add(name.toString());
+            rows.add(new String[] {stop.optString("name"), detail.toString()});
         }
-        findViewById(R.id.configure_empty).setVisibility(names.isEmpty() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.configure_empty).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         ListView list = findViewById(R.id.configure_list);
         list.setVisibility(View.VISIBLE);
-        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
+        findViewById(R.id.configure_subtitle).setVisibility(View.GONE);
+        findViewById(R.id.configure_progress).setVisibility(View.GONE);
+        list.setAdapter(new ArrayAdapter<String[]>(this, R.layout.widget_configure_stop, rows) {
+            @Override
+            public View getView(int position, View view, ViewGroup parent) {
+                if (view == null) {
+                    view = getLayoutInflater().inflate(R.layout.widget_configure_stop, parent, false);
+                }
+                String[] row = getItem(position);
+                ((TextView) view.findViewById(R.id.stop_name)).setText(row[0]);
+                ((TextView) view.findViewById(R.id.stop_detail)).setText(row[1]);
+                return view;
+            }
+        });
         list.setOnItemClickListener((parent, view, position, id) -> showLines(stops.optJSONObject(position)));
     }
 
@@ -105,6 +119,9 @@ public class ConfigureActivity extends Activity {
         loaded = false;
         this.<TextView>findViewById(R.id.configure_title).setText(R.string.widget_which_lines);
         findViewById(R.id.configure_list).setVisibility(View.GONE);
+        TextView subtitle = findViewById(R.id.configure_subtitle);
+        subtitle.setText(stop.optString("name") + " · " + stop.optString("city"));
+        subtitle.setVisibility(View.VISIBLE);
         findViewById(R.id.configure_lines_page).setVisibility(View.VISIBLE);
         Set<String> known = strings(stop.optJSONArray("lines"));
         known.addAll(ticked);
@@ -113,6 +130,8 @@ public class ConfigureActivity extends Activity {
         TextView status = findViewById(R.id.configure_status);
         status.setText(R.string.widget_loading);
         status.setVisibility(View.VISIBLE);
+        View progress = findViewById(R.id.configure_progress);
+        progress.setVisibility(View.VISIBLE);
         try {
             String account = Vault.read(this, stop.getString("provider"));
             JSONObject request = new JSONObject()
@@ -121,6 +140,7 @@ public class ConfigureActivity extends Activity {
                     .put("now", System.currentTimeMillis());
             engine = new Engine(this, request, result -> {
                 engine = null;
+                progress.setVisibility(View.GONE);
                 Set<String> all = strings(result.optJSONArray("lines"));
                 all.addAll(known);
                 listLines(all, ticked());
@@ -133,14 +153,16 @@ public class ConfigureActivity extends Activity {
         } catch (JSONException | RuntimeException e) {
             // RuntimeException: a device without a usable WebView.
             Log.w(Stops.TAG, "Cannot load the lines: " + e.getClass().getSimpleName());
+            progress.setVisibility(View.GONE);
             status.setText(R.string.widget_failed);
+            status.setVisibility(View.VISIBLE);
         }
     }
 
     private void listLines(Set<String> lines, Set<String> ticked) {
         List<String> names = new ArrayList<>(lines);
         ListView list = findViewById(R.id.configure_lines);
-        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_multiple_choice, names));
+        list.setAdapter(new ArrayAdapter<>(this, R.layout.widget_configure_line, names));
         for (int i = 0; i < names.size(); i++) {
             list.setItemChecked(i, ticked.contains(names.get(i)));
         }

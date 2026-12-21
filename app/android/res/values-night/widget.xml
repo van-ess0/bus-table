@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#212121</color>
-    <color name="widget_text">#eeeeee</color>
-    <color name="widget_secondary">#aaaaaa</color>
-    <color name="widget_accent">#80cbc4</color>
+    <color name="widget_background">#1c2321</color>
+    <color name="widget_text">#e0e4e2</color>
+    <color name="widget_secondary">#a9b5b1</color>
+    <color name="widget_accent">#4db6ac</color>
     <color name="widget_late">#f2b8b5</color>
+    <color name="widget_button">#2c3a37</color>
+    <color name="widget_ripple">#334db6ac</color>
+
+    <color name="cfg_background">#101514</color>
+    <color name="cfg_card">#1b2321</color>
+    <color name="cfg_card_selected">#1f3a35</color>
+    <color name="cfg_stroke">#2f3b38</color>
+    <color name="cfg_ring">#7f8e8a</color>
+    <color name="cfg_text">#e1e6e4</color>
+    <color name="cfg_text_secondary">#a9b5b1</color>
+    <color name="cfg_accent">#4db6ac</color>
+    <color name="cfg_on_accent">#00201c</color>
+    <color name="cfg_button_tonal">#27403b</color>
+    <color name="cfg_ripple">#334db6ac</color>
+
+    <bool name="cfg_light_bars">false</bool>
 </resources>

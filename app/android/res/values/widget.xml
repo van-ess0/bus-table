@@ -1,12 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#fafafa</color>
-    <color name="widget_text">#1b1b1b</color>
-    <color name="widget_secondary">#666666</color>
+    <color name="widget_background">#f4f8f7</color>
+    <color name="widget_text">#191c1b</color>
+    <color name="widget_secondary">#4f5b58</color>
     <color name="widget_accent">#00796b</color>
     <color name="widget_late">#b3261e</color>
+    <color name="widget_button">#dcebe8</color>
+    <color name="widget_ripple">#1f00796b</color>
 
-    <style name="WidgetConfigure" parent="@android:style/Theme.DeviceDefault.Light" />
+    <color name="cfg_background">#eef5f3</color>
+    <color name="cfg_card">#ffffff</color>
+    <color name="cfg_card_selected">#d4ece7</color>
+    <color name="cfg_stroke">#cddbd8</color>
+    <color name="cfg_ring">#7a8b87</color>
+    <color name="cfg_text">#191c1b</color>
+    <color name="cfg_text_secondary">#4a5754</color>
+    <color name="cfg_accent">#00796b</color>
+    <color name="cfg_on_accent">#ffffff</color>
+    <color name="cfg_button_tonal">#d4ece7</color>
+    <color name="cfg_ripple">#1f00796b</color>
+
+    <bool name="cfg_light_bars">true</bool>
+
+    <dimen name="widget_radius">20dp</dimen>
+    <dimen name="widget_padding_h">14dp</dimen>
+    <dimen name="widget_padding_top">10dp</dimen>
+    <dimen name="widget_padding_bottom">8dp</dimen>
+
+    <style name="WidgetConfigure" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:colorAccent">@color/cfg_accent</item>
+        <item name="android:colorControlActivated">@color/cfg_accent</item>
+        <item name="android:windowBackground">@color/cfg_background</item>
+        <item name="android:statusBarColor">@color/cfg_background</item>
+        <item name="android:navigationBarColor">@color/cfg_background</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/cfg_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/cfg_light_bars</item>
+        <item name="android:textColorPrimary">@color/cfg_text</item>
+        <item name="android:textColorSecondary">@color/cfg_text_secondary</item>
+        <item name="android:listDivider">@android:color/transparent</item>
+        <item name="android:fastScrollEnabled">false</item>
+    </style>
 
     <string name="widget_name">Departures</string>
     <string name="widget_description">Next departures of one of your stops</string>

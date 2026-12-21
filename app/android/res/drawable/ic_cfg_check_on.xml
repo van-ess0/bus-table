@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original artwork for Bus Table, MIT licensed like the rest of the project. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/cfg_accent"
+        android:pathData="M2,12A10,10 0 1 0 22,12A10,10 0 1 0 2,12Z" />
+    <path
+        android:pathData="M7,12.5L10.5,16L17,8.5"
+        android:strokeColor="@color/cfg_on_accent"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
+</vector>

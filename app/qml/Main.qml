@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Layouts
 import "../../core/store.js" as Store
 
 ApplicationWindow {
@@ -20,7 +21,14 @@ ApplicationWindow {
     Binding { target: window; property: "leftPadding"; value: 0; when: window.edgeToEdge }
     Binding { target: window; property: "rightPadding"; value: 0; when: window.edgeToEdge }
     Material.theme: Material.System
-    Material.accent: Material.Teal
+    // The same colors as the pages' tokens (Tokens.qml), for the controls of the style.
+    readonly property Tokens tokens: Tokens { }
+    Material.primary: tokens.primary
+    Material.accent: tokens.primary
+    Material.background: tokens.bg
+    Material.foreground: tokens.text
+    Material.roundedScale: Material.MediumScale
+    color: edgeToEdge ? palette.window : tokens.bg
 
     // Handed over before any page asks for an account, and shared with the home
     // screen widgets. Set by main.cpp.
@@ -147,6 +155,7 @@ ApplicationWindow {
             focus: true
             initialItem: StopsPage {
                 id: stopList
+                compact: window.wide
                 showActions: !window.wide && !sideItem.strip
                 selected: window.shown
                 onOpened: (stop) => window.open(stop)
@@ -168,7 +177,7 @@ ApplicationWindow {
             x: stack.width
             width: 1
             height: parent.height
-            color: window.palette.mid
+            color: stopList.dividerColor
         }
 
         StackView {
@@ -181,12 +190,18 @@ ApplicationWindow {
         }
 
         // A bar for the buttons while the right pane has no page to bring one.
-        // Their white would not show on the bare pane; iOS draws them blue.
-        ToolBar {
+        Rectangle {
             visible: window.wide && detail.depth === 0 && !stopList.glassy
             x: detail.x
             width: detail.width
             height: stopList.barContentHeight
+            color: stopList.bgColor
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: stopList.dividerColor
+            }
         }
 
         // Refresh, About and Cities. With a strip at the right of the screen (the
@@ -204,18 +219,21 @@ ApplicationWindow {
             // The page the buttons act on.
             readonly property var front: window.wide ? detail.currentItem : stack.currentItem
             readonly property real button: 64
+            // Android: 48 wide buttons, ending 4 from the safe edge. iOS keeps its own.
+            readonly property real buttonWidth: stopList.glassy ? 44 : 48
+            readonly property real edgeGap: stopList.glassy ? 0 : 4
             // The status icons are centred 48 points from the right edge, a little
             // left of the middle of the strip.
             readonly property real stripX: width - 48 - stripWidth / 2
-            // White on the toolbar of the Material style; the native style's blue.
-            Material.foreground: Qt.platform.os === "ios" ? "#007aff" : "white"
+            // The text color of the bar; the native style's blue on iOS.
+            readonly property color iconColor: Qt.platform.os === "ios" ? "#007aff" : window.tokens.text
 
             ToolButton {
                 id: aboutButton
                 x: sideItem.strip ? sideItem.stripX
                                   : citiesButton.x - width
                 y: sideItem.strip ? 176 : sideItem.SafeArea.margins.top
-                width: sideItem.strip ? sideItem.stripWidth : implicitWidth
+                width: sideItem.strip ? sideItem.stripWidth : sideItem.buttonWidth
                 height: sideItem.strip ? sideItem.button : stopList.barContentHeight
                 contentItem: Item {
                     implicitWidth: 44
@@ -223,9 +241,18 @@ ApplicationWindow {
                     SymbolIcon {
                         anchors.centerIn: parent
                         kind: "info"
-                        width: sideItem.strip ? 34 : 24
+                        width: sideItem.strip ? 28 : 24
                         height: width
+                        color: sideItem.iconColor
                     }
+                }
+                background: Rectangle {
+                    visible: !stopList.glassy
+                    anchors.centerIn: parent
+                    width: sideItem.strip ? 44 : 40
+                    height: width
+                    radius: width / 2
+                    color: aboutButton.down ? window.tokens.pressed : "transparent"
                 }
                 Accessible.name: qsTr("About")
                 onClicked: window.visit("AboutPage.qml", (item) => item instanceof AboutPage)
@@ -234,20 +261,37 @@ ApplicationWindow {
                 id: citiesButton
                 x: sideItem.strip ? sideItem.stripX
                                   : sideItem.width - sideItem.SafeArea.margins.right - width
+                                    - sideItem.edgeGap
                 y: sideItem.strip ? (sideItem.height - height) / 2 : aboutButton.y
-                width: sideItem.strip ? sideItem.stripWidth : implicitWidth
+                width: sideItem.strip ? sideItem.stripWidth : sideItem.buttonWidth
                 height: aboutButton.height
                 contentItem: Item {
                     implicitWidth: 44
                     implicitHeight: 44
                     CityIcon {
+                        visible: Qt.platform.os === "ios"
                         anchors.centerIn: parent
-                        width: sideItem.strip ? 34 : 24
+                        width: sideItem.strip ? 28 : 24
                         height: width
-                        color: sideItem.Material.foreground
+                        color: sideItem.iconColor
+                    }
+                    SymbolIcon {
+                        visible: Qt.platform.os !== "ios"
+                        anchors.centerIn: parent
+                        kind: "cities"
+                        width: sideItem.strip ? 28 : 24
+                        height: width
+                        color: sideItem.iconColor
                     }
                 }
-                font.pixelSize: sideItem.strip ? 34 : 24
+                background: Rectangle {
+                    visible: !stopList.glassy
+                    anchors.centerIn: parent
+                    width: sideItem.strip ? 44 : 40
+                    height: width
+                    radius: width / 2
+                    color: citiesButton.down ? window.tokens.pressed : "transparent"
+                }
                 Accessible.name: qsTr("Cities")
                 onClicked: window.visit("CitiesPage.qml", (item) => item instanceof CitiesPage)
             }
@@ -264,14 +308,23 @@ ApplicationWindow {
                     SymbolIcon {
                         anchors.centerIn: parent
                         kind: "refresh"
-                        width: sideItem.strip ? 34 : 24
+                        width: sideItem.strip ? 28 : 24
                         height: width
+                        color: sideItem.iconColor
                     }
+                }
+                background: Rectangle {
+                    visible: !stopList.glassy
+                    anchors.centerIn: parent
+                    width: sideItem.strip ? 44 : 40
+                    height: width
+                    radius: width / 2
+                    color: refreshButton.down ? window.tokens.pressed : "transparent"
                 }
                 Accessible.name: qsTr("Refresh")
                 onClicked: sideItem.front.refresh()
             }
-            readonly property real inset: strip ? 0 : aboutButton.width + citiesButton.width
+            readonly property real inset: strip ? 0 : aboutButton.width + citiesButton.width + edgeGap
         }
 
         // Swiping in from the left edge goes back, as on iOS.
@@ -296,11 +349,32 @@ ApplicationWindow {
         Label {
             anchors.centerIn: detail
             width: detail.width - 48
-            visible: window.wide && window.shown === null
+            visible: window.wide && window.shown === null && stopList.glassy
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             opacity: 0.7
             text: qsTr("Choose a stop to see its departures.")
+        }
+
+        // Below the bar: the picture and the line, centred at 45% of the room left.
+        ColumnLayout {
+            visible: window.wide && window.shown === null && !stopList.glassy
+            width: Math.min(detail.width - 48, 280)
+            x: detail.x + (detail.width - width) / 2
+            y: stopList.barContentHeight + (parent.height - stopList.barContentHeight) * 0.45 - height / 2
+            spacing: 12
+            StopsEmptyArt {
+                artScale: 0.85
+                Layout.alignment: Qt.AlignHCenter
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: 14
+                color: stopList.textSecondaryColor
+                text: qsTr("Choose a stop to see its departures.")
+            }
         }
     }
 }
