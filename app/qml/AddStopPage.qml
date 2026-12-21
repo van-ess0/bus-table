@@ -264,14 +264,47 @@ AppPage {
                 id: cityMenu
                 parent: cityPickRow
                 y: cityPickRow.height
+                // The default menu is Material-looking; this one follows the
+                // iOS tokens, so it is right in light and dark.
+                background: Rectangle {
+                    implicitWidth: 240
+                    radius: 14
+                    color: page.ios.surface
+                    border.width: 0.5
+                    border.color: page.ios.separator
+                }
                 Repeater {
                     model: page.cities
                     MenuItem {
+                        id: cityItem
                         required property var modelData
                         required property int index
                         text: modelData.name
                         checkable: true
                         checked: index === cityBox.currentIndex
+                        implicitHeight: 44
+                        indicator: SymbolIcon {
+                            visible: cityItem.checked
+                            kind: "check"
+                            color: page.ios.tint
+                            x: cityItem.width - width - 16
+                            y: (cityItem.height - height) / 2
+                            width: 20
+                            height: 20
+                        }
+                        contentItem: Text {
+                            text: cityItem.text
+                            font.pixelSize: page.ios.body
+                            color: page.ios.label
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                            leftPadding: 16
+                            rightPadding: 44
+                        }
+                        background: Rectangle {
+                            color: cityItem.down ? page.ios.rowPressed : "transparent"
+                            radius: 14
+                        }
                         onTriggered: {
                             cityBox.currentIndex = index
                             cityBox.activated(index)
@@ -311,8 +344,8 @@ AppPage {
                     font.pixelSize: page.ios.body
                     color: page.ios.label
                     verticalAlignment: TextInput.AlignVCenter
-                    placeholderText: page.city.searchHint
-                    placeholderTextColor: page.ios.labelSecondary
+                    // Drawn below: the style floats its own hint above the field once
+                    // there is text.
                     palette.highlight: page.ios.tint
                     inputMethodHints: Qt.ImhNoPredictiveText
                     Accessible.name: page.city.searchHint
@@ -322,6 +355,17 @@ AppPage {
                     background: Rectangle {
                         radius: 10
                         color: page.ios.fill
+                    }
+                    Label {
+                        visible: field.text.length === 0
+                        x: field.leftPadding
+                        width: field.width - field.leftPadding - field.rightPadding
+                        height: field.height
+                        verticalAlignment: Text.AlignVCenter
+                        text: page.city.searchHint
+                        font.pixelSize: page.ios.body
+                        color: page.ios.labelSecondary
+                        elide: Text.ElideRight
                     }
                     SymbolIcon {
                         kind: "search"

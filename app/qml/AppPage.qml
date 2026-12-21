@@ -39,6 +39,10 @@ Page {
     readonly property real largeTitleHeight: glassy && largeTitle ? 52 : 0
     readonly property real scrollOffset: scroller
         ? scroller.contentY - scroller.originY + scroller.topMargin : 0
+    // How much of the bar's frosted band shows: none while the list is at its
+    // top, full once it has scrolled under the bar. A page that does not report
+    // its scrolling keeps the band.
+    readonly property real barShade: !glassy || !scroller ? 1 : Math.max(0, Math.min(1, scrollOffset / 12))
     readonly property color errorColor: glassy ? ios.destructiveText : t.error
     readonly property color bgColor: glassy ? (plainBackground ? ios.bgPlain : ios.bg) : t.bg
     readonly property color surfaceColor: glassy ? ios.surface : t.surface
@@ -79,6 +83,7 @@ Page {
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Back")
             Accessible.onPressAction: page.StackView.view.pop()
+            IosBarCircle { }
             // "chevron" turned round: "back" is an arrow with a shaft.
             SymbolIcon {
                 anchors.centerIn: parent
@@ -159,7 +164,15 @@ Page {
         hairline: true
         width: parent.width
         height: page.SafeArea.margins.top + page.barContentHeight
+        opacity: page.barShade
         z: 1
+    }
+    // The bar's content stays whole while the band behind it fades in.
+    Item {
+        width: parent.width
+        height: glassBar.height
+        visible: page.glassy
+        z: 2
         Item {
             id: glassSlot
             anchors {

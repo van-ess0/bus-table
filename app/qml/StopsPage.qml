@@ -44,6 +44,10 @@ AppPage {
 
     ToolButton {
         visible: page.showActions && page.glassy
+        padding: 0
+        implicitWidth: 44
+        implicitHeight: 44
+        background: IosBarCircle { }
         contentItem: Item {
             implicitWidth: 44
             implicitHeight: 44
@@ -59,6 +63,10 @@ AppPage {
     }
     ToolButton {
         visible: page.showActions && page.glassy
+        padding: 0
+        implicitWidth: 44
+        implicitHeight: 44
+        background: IosBarCircle { }
         contentItem: Item {
             implicitWidth: 44
             implicitHeight: 44
