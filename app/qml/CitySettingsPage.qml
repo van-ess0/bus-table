@@ -190,9 +190,10 @@ AppPage {
             ScrollBar.vertical: ScrollBar {}
             ColumnLayout {
                 id: form
-                x: Math.max(16, (parent.width - 560) / 2)
+                // iOS: the sections inset themselves.
+                x: page.glassy ? 0 : Math.max(16, (parent.width - 560) / 2)
                 y: 16 + page.clearTop
-                width: Math.min(parent.width - 32, 560)
+                width: page.glassy ? parent.width : Math.min(parent.width - 32, 560)
                 spacing: 16
                 // Android: cards and outlined fields.
                 ColumnLayout {
