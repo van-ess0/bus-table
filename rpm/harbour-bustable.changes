@@ -1,3 +1,8 @@
+* Mon Dec 21 2026 van-ess0 <https://github.com/van-ess0> 0.5-1
+- iOS: a new look in the manner of the system's own apps, with grouped lists,
+  large titles, round bar buttons, swipe to delete with Undo, and light and
+  dark colours. Nothing new on Sailfish OS.
+
 * Mon Dec 21 2026 van-ess0 <https://github.com/van-ess0> 0.4-1
 - Android: new look for the app and widget, swipe a stop away with Undo,
   predictive back gesture, licence texts page.
