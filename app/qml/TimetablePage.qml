@@ -75,7 +75,11 @@ AppPage {
     // Set when the window shows Refresh itself, outside the bar.
     property bool refreshInStrip: false
 
-    onInFrontChanged: if (inFront) refresh()
+    // Departures are counted down on the device, so the server is asked
+    // rarely: coming back to the page inside this time shows what it has.
+    // The Refresh button and pulling down always ask.
+    readonly property int freshFor: 120000
+    onInFrontChanged: if (inFront && (Date.now() - updated > freshFor || message !== "")) refresh()
 
     IconButton {
         id: refreshButton
@@ -113,7 +117,7 @@ AppPage {
 
     pageContent: [
         TransitRequest { id: request },
-        Timer { interval: 30000; repeat: true; running: page.inFront; onTriggered: page.refresh() },
+        Timer { interval: page.freshFor; repeat: true; running: page.inFront; onTriggered: page.refresh() },
         Timer { interval: 5000; repeat: true; running: page.inFront; onTriggered: page.now = Date.now() },
         // Over the bar's divider, so that it takes no room.
         ProgressBar {
