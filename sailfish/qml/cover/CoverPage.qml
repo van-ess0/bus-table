@@ -12,15 +12,14 @@ CoverBackground {
 
     function update() {
         board.count()
-        if (board.stop)
-            board.refresh()
+        board.refreshIfStale()
     }
 
     onShownChanged: if (shown) update()
     Component.onCompleted: board.count()
 
     Timer {
-        interval: 60000
+        interval: cover.board.freshFor
         repeat: true
         running: cover.shown && cover.board.stop !== null
         onTriggered: cover.board.refresh()

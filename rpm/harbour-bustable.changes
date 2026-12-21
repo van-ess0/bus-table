@@ -1,8 +1,8 @@
 * Mon Dec 21 2026 van-ess0 <https://github.com/van-ess0> 0.4-1
 - Android: new look for the app and widget, swipe a stop away with Undo,
   predictive back gesture, licence texts page.
-- Android, iOS and desktop: timetables refresh every 2 minutes instead of
-  every 30 seconds. Nothing new on Sailfish OS.
+- Timetables, and the cover on Sailfish OS, refresh every 2 minutes instead
+  of every 30 or 60 seconds.
 
 * Tue Dec 08 2026 van-ess0 <https://github.com/van-ess0> 0.3-1
 - Android and iOS widgets can show their own choice of lines. Nothing new on

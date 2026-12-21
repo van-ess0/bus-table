@@ -45,6 +45,15 @@ Item {
         }
     }
 
+    // Departures are counted down on the device, so the server is asked
+    // rarely: coming back inside this time shows what is already here.
+    readonly property int freshFor: 120000
+
+    function refreshIfStale() {
+        if (stop && (Date.now() - updated > freshFor || message !== ""))
+            refresh()
+    }
+
     function refresh() {
         if (!stop)
             return

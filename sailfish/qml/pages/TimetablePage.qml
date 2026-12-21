@@ -38,9 +38,9 @@ Page {
 
     onStatusChanged: if (status === PageStatus.Activating) board.show(stop)
     Component.onCompleted: syncRows()
-    onInFrontChanged: if (inFront) board.refresh()
+    onInFrontChanged: if (inFront) board.refreshIfStale()
 
-    Timer { interval: 30000; repeat: true; running: page.inFront; onTriggered: page.board.refresh() }
+    Timer { interval: page.board.freshFor; repeat: true; running: page.inFront; onTriggered: page.board.refresh() }
     Timer { interval: 5000; repeat: true; running: page.inFront; onTriggered: page.board.now = Date.now() }
 
     ListModel { id: rows }
