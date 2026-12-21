@@ -65,6 +65,16 @@ function removeStop(provider, id) {
     }
 }
 
+// Puts a removed stop back at its place in the list, for Undo.
+function restoreStop(stop, index) {
+    var list = stops();
+    if (indexOfStop(list, stop.provider, stop.id) !== -1)
+        return;
+    list.splice(Math.min(index, list.length), 0, stop);
+    write("stops", list);
+    publish();
+}
+
 function remove(key) {
     database().transaction(function (tx) {
         // Overwrites the removed text in the database file.

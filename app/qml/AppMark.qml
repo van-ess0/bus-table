@@ -24,7 +24,8 @@ Item {
             const k = 72 / 676 * root.size / 112
             ctx.translate(width / 2, height / 2)
             ctx.scale(k, k)
-            ctx.translate(-562.5, -514)
+            // centred on the bus (x 248 to 736, pantograph to wheels), not on the clock
+            ctx.translate(-492, -506.5)
             ctx.lineCap = "round"
             ctx.lineJoin = "round"
             // pantograph
@@ -39,18 +40,23 @@ Item {
             ctx.stroke()
             // wheels
             ctx.fillStyle = "#263238"
+            ctx.beginPath()
             ctx.roundedRect(318, 756, 84, 96, 28, 28)
             ctx.fill()
+            ctx.beginPath()
             ctx.roundedRect(582, 756, 84, 96, 28, 28)
             ctx.fill()
             // body, destination sign, windscreen
             ctx.fillStyle = "#ffffff"
+            ctx.beginPath()
             ctx.roundedRect(248, 286, 488, 508, 104, 104)
             ctx.fill()
             ctx.fillStyle = "#ffb300"
+            ctx.beginPath()
             ctx.roundedRect(382, 330, 220, 52, 26, 26)
             ctx.fill()
             ctx.fillStyle = "#004d40"
+            ctx.beginPath()
             ctx.roundedRect(304, 416, 376, 206, 42, 42)
             ctx.fill()
             ctx.globalAlpha = 0.55
@@ -69,6 +75,7 @@ Item {
             ctx.arc(344, 708, 34, 0, 2 * Math.PI)
             ctx.fill()
             ctx.fillStyle = "#b2dfdb"
+            ctx.beginPath()
             ctx.roundedRect(420, 692, 116, 32, 16, 16)
             ctx.fill()
             // clock

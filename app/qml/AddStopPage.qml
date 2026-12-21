@@ -216,23 +216,26 @@ AppPage {
                     border.color: citySheet.visible ? page.t.primary : page.t.outline
                 }
                 contentItem: Item {
-                    Label {
+                    Column {
                         x: 16
-                        y: 8
-                        text: qsTr("City")
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                        color: page.textSecondaryColor
-                    }
-                    Label {
-                        x: 16
-                        y: 26
                         width: parent.width - 16 - 12 - 24 - 8
-                        text: page.city.name
-                        font.pixelSize: 16
-                        font.weight: Font.Medium
-                        color: page.textColor
-                        elide: Text.ElideRight
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Label {
+                            width: parent.width
+                            text: qsTr("City")
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: page.textSecondaryColor
+                        }
+                        Label {
+                            width: parent.width
+                            text: page.city.name
+                            font.pixelSize: 16
+                            font.weight: Font.Medium
+                            color: page.textColor
+                            elide: Text.ElideRight
+                        }
                     }
                     SymbolIcon {
                         kind: "chevron"

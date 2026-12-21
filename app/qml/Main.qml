@@ -23,6 +23,7 @@ ApplicationWindow {
     Material.theme: Material.System
     // The same colors as the pages' tokens (Tokens.qml), for the controls of the style.
     readonly property Tokens tokens: Tokens { }
+    property var gesture: null
     Material.primary: tokens.primary
     Material.accent: tokens.primary
     Material.background: tokens.bg
@@ -130,7 +131,12 @@ ApplicationWindow {
     }
 
     onWideChanged: arrange()
-    Component.onCompleted: fill()
+    Component.onCompleted: {
+        // qmllint disable unqualified
+        gesture = backGesture // set by main.cpp
+        // qmllint enable unqualified
+        fill()
+    }
 
     Item {
         anchors.fill: parent
@@ -143,6 +149,114 @@ ApplicationWindow {
             if (event.key === Qt.Key_Back && stack.depth > 1) {
                 event.accepted = true
                 stack.pop()
+            }
+        }
+
+        // The predictive back gesture (Android 14 and later): the page shrinks and
+        // follows the finger, with the page below showing behind it, and goes if
+        // the gesture is completed. Elsewhere the key above does the same without
+        // the drag.
+        QtObject {
+            id: back
+            property Item page: null
+            property Item below: null
+            property real progress: 0   // how far the finger has gone, 0 to 1
+            property real leaving: 0    // once completed: how far the page has gone off
+            property int edge: 0
+            readonly property bool active: page !== null
+
+            function begin(side) {
+                if (stack.depth < 2 || active)
+                    return
+                page = stack.currentItem
+                below = stack.get(stack.depth - 2, StackView.DontLoad)
+                if (below)
+                    below.visible = true
+                edge = side
+                progress = 0
+                leaving = 0
+            }
+            function apply() {
+                if (!page)
+                    return
+                const w = stack.width
+                const direction = edge === 1 ? -1 : 1
+                page.scale = 1 - 0.1 * progress
+                page.x = direction * (0.05 * w * progress + w * leaving)
+                page.opacity = 1 - 0.4 * leaving
+            }
+            function reset() {
+                if (page) {
+                    page.scale = 1
+                    page.x = 0
+                    page.opacity = 1
+                }
+                if (below && stack.currentItem !== below)
+                    below.visible = false
+                page = null
+                below = null
+                progress = 0
+                leaving = 0
+            }
+            onProgressChanged: apply()
+            onLeavingChanged: apply()
+
+            property NumberAnimation settle: NumberAnimation {
+                target: back
+                property: "progress"
+                to: 0
+                duration: 180
+                easing.type: Easing.OutCubic
+                onFinished: back.reset()
+            }
+            property NumberAnimation leave: NumberAnimation {
+                target: back
+                property: "leaving"
+                to: 1
+                duration: 180
+                easing.type: Easing.InCubic
+                onFinished: {
+                    const done = back.page
+                    back.reset()
+                    if (done && stack.currentItem === done)
+                        stack.pop(StackView.Immediate)
+                }
+            }
+        }
+
+        Binding {
+            target: window.gesture
+            property: "enabled"
+            value: stack.depth > 1
+        }
+
+        Connections {
+            target: window.gesture
+            function onStarted(edge) {
+                back.settle.stop()
+                back.leave.stop()
+                back.reset()
+                back.begin(edge)
+            }
+            function onProgressed(progress, edge) {
+                if (back.active && !back.leave.running) {
+                    back.settle.stop()
+                    back.progress = progress
+                }
+            }
+            function onCancelled() {
+                if (back.active && !back.leave.running)
+                    back.settle.start()
+            }
+            function onInvoked() {
+                if (!back.active)
+                    back.begin(0)
+                if (back.active) {
+                    back.settle.stop()
+                    back.leave.start()
+                } else if (stack.depth > 1) {
+                    stack.pop()
+                }
             }
         }
 

@@ -6,6 +6,7 @@
 #include <QQuickStyle>
 #include <QVariantMap>
 
+#include "backgesture.h"
 #include "netguard.h"
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
 #include "securevault.h"
@@ -64,10 +65,12 @@ int main(int argc, char *argv[])
     SecureVault secureVault;
     vault = &secureVault;
 #endif
+    BackGesture backGesture;
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&network);
     engine.rootContext()->setContextProperty(QStringLiteral("legalTexts"), legalTexts());
     engine.rootContext()->setContextProperty(QStringLiteral("secureVault"), vault);
+    engine.rootContext()->setContextProperty(QStringLiteral("backGesture"), &backGesture);
     engine.load(QUrl(QStringLiteral("qrc:/app/qml/Main.qml")));
     if (engine.rootObjects().isEmpty())
         return 1;

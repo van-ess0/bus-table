@@ -27,7 +27,7 @@ endif()
 find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Sql)
 qt_standard_project_setup()
 
-qt_add_executable(bustable main.cpp)
+qt_add_executable(bustable main.cpp backgesture.cpp backgesture.h)
 target_include_directories(bustable PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../shared)
 
 # Encrypted account storage, one implementation per platform.

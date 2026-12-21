@@ -247,7 +247,19 @@ test("saved stops and settings", () => {
     store.saveStop({ ...stop, lines: ["S7"] });
     assert.deepEqual(store.stops(), [{ ...stop, lines: ["S7"] }]);
     store.removeStop("berlin", "2");
+    const other = { provider: "berlin", id: "2", name: "B", lines: [] };
+    store.saveStop(other);
     store.removeStop("berlin", "1");
+    assert.deepEqual(store.stops(), [other]);
+    // Undo: back in front, not twice, and at the end if the list got shorter.
+    store.restoreStop({ ...stop, lines: ["S7"] }, 0);
+    store.restoreStop({ ...stop, lines: ["S7"] }, 0);
+    assert.deepEqual(store.stops().map((s) => s.id), ["1", "2"]);
+    store.removeStop("berlin", "2");
+    store.restoreStop(other, 9);
+    assert.deepEqual(store.stops().map((s) => s.id), ["1", "2"]);
+    store.removeStop("berlin", "1");
+    store.removeStop("berlin", "2");
     assert.deepEqual(store.stops(), []);
     const cities = [{ id: "bern" }, { id: "oslo" }, { id: "riga" }];
     const ids = (list) => list.map((city) => city.id);

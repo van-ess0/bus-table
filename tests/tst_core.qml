@@ -153,6 +153,11 @@ TestCase {
         compare(Store.stops()[0].lines, ["S7"])
         Store.removeStop("berlin", "1")
         compare(Store.stops().length, 0)
+        Store.saveStop({ provider: "berlin", id: "2", name: "B", lines: [] })
+        Store.restoreStop({ provider: "berlin", id: "1", name: "A", lines: [] }, 0)
+        compare(Store.stops()[0].id, "1")
+        Store.removeStop("berlin", "1")
+        Store.removeStop("berlin", "2")
 
         Store.write("favorites", [])
         Store.setFavorite("oslo", true)

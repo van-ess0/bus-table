@@ -94,7 +94,7 @@ AppPage {
         RotationAnimator {
             target: refreshButton
             from: 0
-            to: 360
+            to: -360 // the arrow of the icon runs counter-clockwise
             duration: 900
             easing.type: Easing.Linear
             loops: Animation.Infinite
@@ -269,7 +269,7 @@ AppPage {
                             width: 20
                             height: 20
                             color: parent.tint
-                            rotation: parent.progress * 180
+                            rotation: -parent.progress * 180
                             opacity: parent.progress
                         }
                         Label {
