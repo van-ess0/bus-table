@@ -14,6 +14,7 @@ AppPage {
     // The saved stop changed: its line filter.
     signal changed
     title: stop.name
+    plainBackground: true
 
     property var departures: []
     property var selected: stop.lines.slice()
@@ -105,10 +106,21 @@ AppPage {
             implicitWidth: 44
             implicitHeight: 44
             SymbolIcon {
+                id: refreshIcon
                 anchors.centerIn: parent
                 kind: "refresh"
                 width: 24
                 height: width
+                RotationAnimator {
+                    target: refreshIcon
+                    from: 0
+                    to: -360 // the arrow of the icon runs counter-clockwise
+                    duration: 900
+                    easing.type: Easing.Linear
+                    loops: Animation.Infinite
+                    running: request.busy && refreshIcon.visible
+                    onRunningChanged: if (!running) refreshIcon.rotation = 0
+                }
             }
         }
         Accessible.name: qsTr("Refresh")
@@ -136,12 +148,6 @@ AppPage {
             anchors.topMargin: page.clearTop
             anchors.bottomMargin: page.clearBottom
             spacing: 0
-            ProgressBar {
-                visible: page.glassy
-                indeterminate: true
-                opacity: request.busy ? 1 : 0
-                Layout.fillWidth: true
-            }
             Item {
                 id: chipRow
                 visible: !page.glassy && (page.lines.length > 1 || page.selected.length > 0)
@@ -193,39 +199,115 @@ AppPage {
                     color: page.dividerColor
                 }
             }
-            Flickable {
+            Item {
+                id: iosChipRow
                 visible: page.glassy && (page.lines.length > 1 || page.selected.length > 0)
                 Layout.fillWidth: true
-                Layout.preferredHeight: chips.height
-                Layout.leftMargin: 12
-                Layout.rightMargin: 12
-                contentWidth: chips.width
-                clip: true
-                Row {
-                    id: chips
-                    spacing: 6
-                    Repeater {
-                        model: page.lines
-                        Button {
-                            required property string modelData
-                            text: modelData
-                            highlighted: page.selected.indexOf(modelData) !== -1
-                            onClicked: page.toggle(modelData)
+                Layout.preferredHeight: 45
+                Flickable {
+                    id: iosChipFlick
+                    anchors.fill: parent
+                    anchors.bottomMargin: 1
+                    leftMargin: 16
+                    rightMargin: 16
+                    contentWidth: iosChips.width
+                    contentHeight: height
+                    clip: true
+                    flickableDirection: Flickable.HorizontalFlick
+                    boundsBehavior: Flickable.StopAtBounds
+                    Row {
+                        id: iosChips
+                        spacing: 8
+                        Repeater {
+                            model: page.lines
+                            IosChip {
+                                required property string modelData
+                                text: modelData
+                                selected: page.selected.indexOf(modelData) !== -1
+                                onClicked: page.toggle(modelData)
+                            }
                         }
                     }
+                }
+                // More chips to the right.
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 1
+                    width: 24
+                    enabled: false
+                    visible: iosChipFlick.contentX + iosChipFlick.width
+                             < iosChipFlick.contentWidth + iosChipFlick.rightMargin - 1
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Qt.rgba(page.bgColor.r, page.bgColor.g, page.bgColor.b, 0) }
+                        GradientStop { position: 1; color: page.bgColor }
+                    }
+                }
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 0.5
+                    color: page.dividerColor
                 }
             }
             ErrorBanner {
                 visible: !page.glassy && text !== ""
                 text: page.message
             }
-            Label {
-                text: page.message
-                visible: page.glassy && text !== ""
-                color: page.errorColor
-                wrapMode: Text.Wrap
-                padding: 16
+            Rectangle {
+                id: iosBanner
+                visible: page.glassy && page.message !== ""
                 Layout.fillWidth: true
+                Layout.margins: 16
+                Layout.topMargin: 8
+                Layout.bottomMargin: 4
+                implicitHeight: Math.max(48, bannerRow.implicitHeight + 24)
+                radius: 12
+                color: page.ios.destructiveSoft
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: page.message
+                RowLayout {
+                    id: bannerRow
+                    x: 12
+                    y: 12
+                    width: parent.width - 24
+                    spacing: 12
+                    SymbolIcon {
+                        kind: "warning"
+                        color: page.ios.destructiveText
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    Label {
+                        text: page.message
+                        wrapMode: Text.Wrap
+                        font.pixelSize: page.ios.subheadline
+                        color: page.ios.label
+                        Layout.fillWidth: true
+                        Accessible.ignored: true
+                    }
+                    Item {
+                        Layout.preferredWidth: retry.implicitWidth + 8
+                        Layout.preferredHeight: 44
+                        Layout.topMargin: -12
+                        Layout.bottomMargin: -12
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Retry")
+                        Accessible.onPressAction: page.refresh()
+                        Label {
+                            id: retry
+                            anchors.centerIn: parent
+                            text: qsTr("Retry")
+                            font.pixelSize: page.ios.subheadline
+                            font.weight: Font.DemiBold
+                            color: page.ios.tint
+                        }
+                        TapHandler { onTapped: page.refresh() }
+                    }
+                }
             }
             Item {
                 Layout.fillWidth: true
@@ -243,15 +325,6 @@ AppPage {
                     boundsBehavior: Flickable.DragOverBounds
                     onDragEnded: if (pull >= pullEnough) page.refresh()
                     delegate: page.glassy ? legacyRow : androidRow
-                    Label {
-                        // Just above the first row, so that pulling brings it into view.
-                        y: list.pull - height - 16
-                        width: list.width
-                        visible: page.glassy && list.dragging && list.pull > 0
-                        horizontalAlignment: Text.AlignHCenter
-                        opacity: 0.7
-                        text: list.pull >= list.pullEnough ? qsTr("Release to refresh") : qsTr("Pull to refresh")
-                    }
                     Row {
                         // The same, in the Android design.
                         readonly property real progress: Math.min(1, list.pull / list.pullEnough)
@@ -277,25 +350,66 @@ AppPage {
                             text: list.pull >= list.pullEnough ? qsTr("Release to refresh") : qsTr("Pull to refresh")
                         }
                     }
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 48
-                        spacing: 12
-                        visible: page.glassy && list.count === 0 && (page.filteredOut || (!request.busy && page.message === ""))
-                        Label {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.Wrap
-                            text: page.filteredOut
-                                  ? qsTr("No upcoming departures for the selected lines: %1").arg(page.selected.join(", "))
-                                  : qsTr("No upcoming departures")
-                        }
-                        Button {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            visible: page.filteredOut
-                            text: qsTr("Show all lines")
-                            onClicked: page.select([])
-                        }
+                }
+                // Pulling down: a spinner just above the first row.
+                BusyIndicator {
+                    visible: page.glassy && list.dragging && list.pull > 0
+                    running: visible
+                    width: 24
+                    height: 24
+                    y: list.pull - height - 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    opacity: Math.min(1, list.pull / list.pullEnough)
+                    Accessible.ignored: true
+                }
+                // First load, on iOS.
+                Column {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height * 0.4 - height / 2
+                    spacing: 12
+                    visible: page.glassy && page.departures.length === 0 && request.busy
+                             && page.message === "" && !page.filteredOut
+                    BusyIndicator {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        running: parent.visible
+                        width: 32
+                        height: 32
+                    }
+                    Label {
+                        text: qsTr("Loading departures")
+                        font.pixelSize: page.ios.subheadline
+                        color: page.ios.labelSecondary
+                    }
+                }
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - 48
+                    spacing: 12
+                    visible: page.glassy && list.count === 0
+                             && (page.filteredOut || (!request.busy && page.message === ""))
+                    SymbolIcon {
+                        kind: "stop"
+                        color: page.ios.labelTertiary
+                        Layout.preferredWidth: 56
+                        Layout.preferredHeight: 56
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        font.pixelSize: page.ios.body
+                        color: page.ios.labelSecondary
+                        text: page.filteredOut
+                              ? qsTr("No upcoming departures for the selected lines: %1").arg(page.selected.join(", "))
+                              : qsTr("No upcoming departures")
+                    }
+                    AppButton {
+                        visible: page.filteredOut
+                        kind: "tonal"
+                        text: qsTr("Show all lines")
+                        Layout.alignment: Qt.AlignHCenter
+                        onClicked: page.select([])
                     }
                 }
                 // First load: gray rows where the departures will be.
@@ -373,11 +487,10 @@ AppPage {
             }
             Item {
                 Layout.fillWidth: true
-                implicitHeight: (page.glassy ? 0 : 1) + attribution.implicitHeight
+                implicitHeight: (page.glassy ? 0.5 : 1) + attribution.implicitHeight
                 Rectangle {
-                    visible: !page.glassy
                     width: parent.width
-                    height: 1
+                    height: page.glassy ? 0.5 : 1
                     color: page.dividerColor
                 }
                 AttributionLabel {
@@ -387,76 +500,125 @@ AppPage {
                     anchors.bottom: parent.bottom
                     providerId: page.stop.provider
                     suffix: page.updated ? " · " + qsTr("updated %1").arg(Qt.formatTime(new Date(page.updated), "HH:mm:ss")) : ""
-                    font.pixelSize: page.glassy ? 11 : 12
-                    opacity: page.glassy ? (link ? 0.7 : 0.5) : 1
-                    color: page.glassy ? palette.windowText : page.textTertiaryColor
-                    padding: page.glassy ? 8 : 12
+                    font.pixelSize: 12
+                    color: page.glassy ? (link ? page.ios.tint : page.ios.labelSecondary) : page.textTertiaryColor
+                    padding: 12
                 }
             }
         },
         Component {
             id: legacyRow
-    ItemDelegate {
-                        id: row
-                        required property var modelData
-                        readonly property int minutes: Transit.minutesUntil(modelData.time, page.now)
-                        width: ListView.view.width
-                        contentItem: RowLayout {
-                            spacing: 12
-                            Rectangle {
-                                Layout.preferredWidth: 56
-                                Layout.preferredHeight: 28
-                                radius: 4
-                                color: Transit.modeColor(row.modelData.mode)
-                                Label {
-                                    anchors.fill: parent
-                                    anchors.margins: 3
-                                    text: row.modelData.line
-                                    color: "white"
-                                    font.bold: true
-                                    fontSizeMode: Text.HorizontalFit
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Label {
-                                    text: row.modelData.direction
-                                    font.strikeout: row.modelData.cancelled
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Label {
-                                    readonly property var d: row.modelData
-                                    text: {
-                                        var parts = [Qt.formatTime(new Date(d.plannedTime), "HH:mm")]
-                                        if (d.cancelled)
-                                            parts.push(qsTr("cancelled"))
-                                        else if (d.delayMinutes !== 0)
-                                            parts.push((d.delayMinutes > 0 ? "+" : "") + d.delayMinutes + " min")
-                                        if (!d.realtime)
-                                            parts.push(qsTr("scheduled"))
-                                        if (d.platform)
-                                            parts.push(qsTr("platform %1").arg(d.platform))
-                                        return parts.join(" · ")
+            ItemDelegate {
+                id: row
+                required property var modelData
+                required property int index
+                readonly property var d: modelData
+                readonly property int minutes: Transit.minutesUntil(d.time, page.now)
+                readonly property bool isNext: index === page.nextIndex
+                readonly property bool late: !d.cancelled && d.delayMinutes > 2
+                readonly property string countdown: d.cancelled ? "–"
+                    : minutes === 0 ? qsTr("now") : minutes + " min"
+                // The line under the direction: the planned time, then what is
+                // not as planned. Each has the color of how much it matters.
+                readonly property var details: {
+                    var list = [{ text: Qt.formatTime(new Date(d.plannedTime), "HH:mm"), color: page.ios.labelSecondary, bold: false }]
+                    if (d.cancelled)
+                        list.push({ text: qsTr("cancelled"), color: page.ios.destructiveText, bold: true })
+                    else if (d.delayMinutes !== 0)
+                        list.push({ text: (d.delayMinutes > 0 ? "+" : "") + d.delayMinutes + " min",
+                                    color: d.delayMinutes > 2 ? page.ios.destructiveText : page.ios.labelSecondary,
+                                    bold: d.delayMinutes > 2 })
+                    if (!d.realtime)
+                        list.push({ text: qsTr("scheduled"), color: page.ios.labelSecondary, bold: false })
+                    if (d.platform)
+                        list.push({ text: qsTr("platform %1").arg(d.platform), color: page.ios.labelSecondary, bold: false })
+                    return list
+                }
+                width: ListView.view.width
+                implicitHeight: Math.max(64, implicitContentHeight + 24)
+                topPadding: 12
+                bottomPadding: 12
+                leftPadding: 16
+                rightPadding: 16
+                hoverEnabled: false
+                Accessible.name: d.line + " " + d.direction + ", " + countdown
+                                 + (d.cancelled ? ", " + qsTr("cancelled") : "")
+                // The rows are not buttons: no pressed state.
+                background: Rectangle {
+                    color: "transparent"
+                    Rectangle {
+                        visible: row.index !== row.ListView.view.count - 1
+                        x: 84
+                        y: parent.height - height
+                        width: parent.width - 84
+                        height: 0.5
+                        color: page.dividerColor
+                    }
+                }
+                contentItem: RowLayout {
+                    spacing: 12
+                    LineBadge {
+                        text: row.d.line
+                        fill: Transit.modeColor(row.d.mode)
+                        dimmed: row.d.cancelled
+                        radius: 7
+                        Layout.alignment: Qt.AlignTop
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 2
+                        Label {
+                            text: row.d.direction
+                            font.pixelSize: page.ios.body
+                            font.strikeout: row.d.cancelled
+                            color: row.d.cancelled ? page.ios.labelSecondary : page.ios.label
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Flow {
+                            spacing: 4
+                            Layout.fillWidth: true
+                            Repeater {
+                                model: row.details
+                                Row {
+                                    id: part
+                                    required property var modelData
+                                    required property int index
+                                    spacing: 4
+                                    Label {
+                                        visible: part.index > 0
+                                        text: "·"
+                                        font.pixelSize: page.ios.footnote
+                                        color: page.ios.labelSecondary
                                     }
-                                    color: d.cancelled || d.delayMinutes > 2 ? page.errorColor : page.palette.text
-                                    opacity: 0.7
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
+                                    Label {
+                                        text: part.modelData.text
+                                        font.pixelSize: page.ios.footnote
+                                        font.weight: part.modelData.bold ? Font.DemiBold : Font.Normal
+                                        color: part.modelData.color
+                                    }
                                 }
-                            }
-                            Label {
-                                text: row.modelData.cancelled ? "–"
-                                    : row.minutes === 0 ? qsTr("now") : row.minutes + " min"
-                                font.pixelSize: 18
-                                font.bold: true
                             }
                         }
                     }
+                    Label {
+                        text: row.countdown
+                        font.pixelSize: 20
+                        font.weight: Font.DemiBold
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 13
+                        horizontalAlignment: Text.AlignRight
+                        color: row.d.cancelled ? page.ios.labelSecondary
+                             : row.late ? page.ios.destructiveText
+                             : (row.isNext || row.minutes === 0) ? page.ios.tint : page.ios.label
+                        Layout.preferredWidth: 64
+                        Layout.alignment: Qt.AlignTop
+                    }
+                }
+            }
         },
         Component {
             id: androidRow

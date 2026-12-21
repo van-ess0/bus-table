@@ -11,6 +11,8 @@ import "../../core/transit.js" as Transit
 AppPage {
     id: page
     title: qsTr("Cities")
+    largeTitle: glassy
+    scroller: list
 
     property var cities: []
     property var favorites: []
@@ -58,8 +60,8 @@ AppPage {
         id: list
         anchors.fill: parent
         clip: !page.glassy
-        topMargin: page.clearTop
-        bottomMargin: page.glassy ? page.clearBottom : 0
+        topMargin: page.glassy ? page.clearTop + page.largeTitleHeight + 8 : page.clearTop
+        bottomMargin: page.glassy ? page.clearBottom + 24 : 0
         model: page.cities
         header: page.glassy ? iosHeader : infoHeader
         footer: page.glassy ? null : listFooter
@@ -69,12 +71,17 @@ AppPage {
 
     Component {
         id: iosHeader
+        // The words under the large title, in the way of a footer of iOS.
         Label {
             width: ListView.view.width
-            padding: 16
+            leftPadding: page.ios.groupInset * 2
+            rightPadding: page.ios.groupInset * 2
+            bottomPadding: 12
             wrapMode: Text.Wrap
-            opacity: 0.7
-            text: qsTr("Tap your favorite cities. Only they are listed when you add a stop; with none chosen, all are.")
+            font.pixelSize: page.ios.footnote
+            lineHeight: 1.2
+            color: page.ios.labelSecondary
+            text: page.infoText
         }
     }
 
@@ -282,49 +289,143 @@ AppPage {
 
     Component {
         id: iosDelegate
-        ItemDelegate {
-            id: row
+        Item {
+            id: cell
             required property var modelData
-            readonly property bool favorite: page.favorites.indexOf(modelData.id) !== -1
-            readonly property bool configurable: modelData.configFields.length > 0
-            readonly property bool ready: page.visit > 0
-                && Transit.missingSettings(modelData.id, Store.settings(modelData.id)).length === 0
+            required property int index
+            readonly property bool inFavorites: index < page.favoriteCount
+            readonly property bool groupFirst: page.favoriteCount > 0
+                ? (index === 0 || index === page.favoriteCount) : index === 0
+            readonly property bool groupLast: index === page.cities.length - 1
+                || (page.favoriteCount > 0 && index === page.favoriteCount - 1)
+            readonly property bool showHeader: page.favoriteCount > 0
+                && (index === 0 || index === page.favoriteCount)
+            readonly property real headerHeight: showHeader ? 38 : 0
+
             width: ListView.view.width
-            Accessible.checkable: true
-            Accessible.checked: favorite
-            onClicked: {
-                const wanted = !favorite
-                Store.setFavorite(modelData.id, wanted)
-                page.favorites = Store.favorites()
-                if (wanted && !ready)
-                    page.setUp(modelData.id)
+            implicitHeight: headerHeight + row.implicitHeight
+            height: implicitHeight
+
+            Label {
+                visible: cell.showHeader
+                x: page.ios.groupInset * 2
+                width: parent.width - 4 * page.ios.groupInset
+                height: cell.headerHeight
+                bottomPadding: 6
+                verticalAlignment: Text.AlignBottom
+                text: (cell.inFavorites ? qsTr("Favorites") : qsTr("All cities")).toUpperCase()
+                font.pixelSize: page.ios.footnote
+                color: page.ios.labelSecondary
+                elide: Text.ElideRight
             }
-            contentItem: RowLayout {
-                spacing: 16
-                Label {
-                    text: row.favorite ? "\u2605" : "\u2606"
-                    font.pixelSize: 24
-                    opacity: row.favorite ? 1 : 0.5
+
+            ItemDelegate {
+                id: row
+                readonly property var modelData: cell.modelData
+                readonly property bool favorite: page.favorites.indexOf(modelData.id) !== -1
+                readonly property bool configurable: modelData.configFields.length > 0
+                readonly property bool ready: page.visit > 0
+                    && Transit.missingSettings(modelData.id, Store.settings(modelData.id)).length === 0
+                x: page.ios.groupInset
+                y: cell.headerHeight
+                width: parent.width - 2 * page.ios.groupInset
+                padding: 0
+                leftPadding: 0
+                rightPadding: 16
+                topPadding: 0
+                bottomPadding: 0
+                hoverEnabled: false
+                implicitHeight: Math.max(configurable ? 56 : page.ios.rowMinHeight, content.implicitHeight + 8)
+                Accessible.name: modelData.name
+                Accessible.checkable: true
+                Accessible.checked: favorite
+                onFavoriteChanged: if (favorite) pop.restart()
+                onClicked: {
+                    const wanted = !favorite
+                    Store.setFavorite(modelData.id, wanted)
+                    page.favorites = Store.favorites()
+                    if (wanted && !ready)
+                        page.setUp(modelData.id)
                 }
-                ColumnLayout {
-                    Layout.fillWidth: true
+                background: Rectangle {
+                    topLeftRadius: cell.groupFirst ? page.ios.groupRadius : 0
+                    topRightRadius: cell.groupFirst ? page.ios.groupRadius : 0
+                    bottomLeftRadius: cell.groupLast ? page.ios.groupRadius : 0
+                    bottomRightRadius: cell.groupLast ? page.ios.groupRadius : 0
+                    // At once on press, a short fade on release.
+                    color: row.down ? page.ios.rowPressed : page.surfaceColor
+                    Behavior on color { ColorAnimation { duration: row.down ? 0 : 120 } }
+                    Rectangle {
+                        visible: !cell.groupLast
+                        x: 52
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        height: 0.5
+                        color: page.dividerColor
+                    }
+                }
+                contentItem: RowLayout {
+                    id: content
                     spacing: 0
-                    Label {
-                        text: row.modelData.name
-                        elide: Text.ElideRight
+                    Item {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 44
+                        Layout.leftMargin: 8
+                        SymbolIcon {
+                            id: starIcon
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            kind: "star"
+                            filled: row.favorite
+                            color: row.favorite ? page.ios.star : page.ios.labelTertiary
+                        }
+                        SequentialAnimation {
+                            id: pop
+                            NumberAnimation { target: starIcon; property: "scale"; to: 1.15; duration: 90 }
+                            NumberAnimation { target: starIcon; property: "scale"; to: 1; duration: 90 }
+                        }
+                    }
+                    ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
+                        Label {
+                            text: row.modelData.name
+                            font.pixelSize: page.ios.body
+                            color: page.textColor
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            Accessible.ignored: true
+                        }
+                        Label {
+                            visible: row.configurable
+                            text: row.ready ? qsTr("Account saved") : qsTr("Needs an account")
+                            font.pixelSize: page.ios.footnote
+                            color: row.ready ? page.ios.green : page.ios.labelSecondary
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            Accessible.ignored: true
+                        }
                     }
-                    Label {
+                    AbstractButton {
+                        id: accountButton
                         visible: row.configurable
-                        text: row.ready ? qsTr("Account saved") : qsTr("Needs an account")
-                        font.pixelSize: 12
-                        opacity: 0.6
+                        text: qsTr("Account")
+                        implicitWidth: accountLabel.implicitWidth + 16
+                        implicitHeight: 44
+                        Layout.alignment: Qt.AlignVCenter
+                        contentItem: Label {
+                            id: accountLabel
+                            text: accountButton.text
+                            font.pixelSize: page.ios.body
+                            color: page.ios.tint
+                            opacity: accountButton.down ? 0.4 : 1
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        onClicked: page.setUp(row.modelData.id)
                     }
-                }
-                ToolButton {
-                    visible: row.configurable
-                    text: qsTr("Account")
-                    onClicked: page.setUp(row.modelData.id)
                 }
             }
         }

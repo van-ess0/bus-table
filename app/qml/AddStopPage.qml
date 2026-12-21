@@ -12,6 +12,11 @@ import "../../core/transit.js" as Transit
 AppPage {
     id: page
     title: qsTr("Add stop")
+    largeTitle: glassy
+    scroller: iosList
+    // The column of iOS: 16 from the edges, at most a phone's width on a wide screen.
+    readonly property real iosColumnX: Math.max(ios.groupInset, (iosList.width - ios.contentMaxWidth) / 2)
+    readonly property real iosColumnWidth: Math.min(iosList.width - 2 * ios.groupInset, ios.contentMaxWidth)
 
     // The favorite cities, or all of them while none is chosen.
     readonly property var cities: Store.offeredCities(Registry.all())
@@ -131,15 +136,123 @@ AppPage {
         TransitRequest { id: request },
         // Waits for a pause in typing, to stay within the APIs' rate limits.
         Timer { id: debounce; interval: 600; onTriggered: page.search() },
-        ColumnLayout {
+        // iOS: one list, whose header holds the city, the search and what the
+        // search says, so that the large title scrolls away with them.
+        ListView {
+            id: iosList
             visible: page.glassy
             anchors.fill: parent
-            anchors.margins: 16
-            anchors.topMargin: 16 + page.clearTop
-            anchors.bottomMargin: 16 + page.clearBottom
+            topMargin: page.clearTop + page.largeTitleHeight + 8
+            bottomMargin: page.clearBottom
+            model: page.results
+            header: Item {
+                width: ListView.view.width
+                height: iosHead.height
+                // The items of the header are the page's own, so that search() and
+                // city read them as they always did.
+                Component.onCompleted: iosHead.parent = this
+            }
+            delegate: Item {
+                id: found
+                required property var modelData
+                required property int index
+                readonly property var parts: page.detailParts(modelData.detail)
+                readonly property bool first: index === 0
+                readonly property bool last: index === ListView.view.count - 1
+                width: ListView.view.width
+                height: result.implicitHeight
+                ItemDelegate {
+                    id: result
+                    x: page.iosColumnX
+                    width: page.iosColumnWidth
+                    leftPadding: 16
+                    rightPadding: 16
+                    topPadding: 10
+                    bottomPadding: 10
+                    implicitHeight: Math.max(56, contentItem.implicitHeight + 20)
+                    hoverEnabled: false
+                    Accessible.name: found.modelData.name + (found.modelData.detail ? ", " + found.modelData.detail : "")
+                    onClicked: page.add(found.modelData)
+                    background: Rectangle {
+                        color: result.down ? page.ios.rowPressed : page.surfaceColor
+                        topLeftRadius: found.first ? page.ios.groupRadius : 0
+                        topRightRadius: found.first ? page.ios.groupRadius : 0
+                        bottomLeftRadius: found.last ? page.ios.groupRadius : 0
+                        bottomRightRadius: found.last ? page.ios.groupRadius : 0
+                        Behavior on color { ColorAnimation { duration: result.down ? 0 : 100 } }
+                        Rectangle {
+                            visible: !found.last
+                            x: 16
+                            width: parent.width - 16
+                            height: 0.5
+                            anchors.bottom: parent.bottom
+                            color: page.dividerColor
+                        }
+                    }
+                    contentItem: RowLayout {
+                        spacing: 12
+                        ColumnLayout {
+                            spacing: 2
+                            Layout.fillWidth: true
+                            Label {
+                                text: found.modelData.name
+                                font.pixelSize: page.ios.body
+                                color: page.textColor
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                                Accessible.ignored: true
+                            }
+                            Label {
+                                visible: found.parts.area !== ""
+                                text: found.parts.area + (found.parts.modes.length ? " \u00b7 " : "")
+                                font.pixelSize: page.ios.footnote
+                                color: page.textSecondaryColor
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                                Accessible.ignored: true
+                            }
+                            ModeTags {
+                                visible: found.parts.modes.length > 0
+                                modes: found.parts.modes
+                                ringColor: page.ios.dark ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                                labelColor: page.textSecondaryColor
+                                unknownColor: page.textTertiaryColor
+                                Layout.fillWidth: true
+                            }
+                        }
+                        SymbolIcon {
+                            kind: "chevron"
+                            color: page.ios.chevron
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
+                        }
+                    }
+                }
+            }
+            footer: Item {
+                width: ListView.view.width
+                height: attribution.visible ? attribution.implicitHeight : 0
+                AttributionLabel {
+                    id: attribution
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    visible: page.glassy && !page.keyboard.visible
+                    providerId: page.city.id
+                }
+            }
+            onDragStarted: page.keyboard.hide()
+        },
+        Item {
+            id: iosHead
+            visible: page.glassy
+            width: parent ? parent.width : 0
+            height: headColumn.implicitHeight + 8
+            // What the header does not hold: the state of the city choice.
             ComboBox {
                 id: cityBox
-                Layout.fillWidth: true
+                visible: false
                 model: page.cities
                 textRole: "name"
                 onActivated: {
@@ -147,47 +260,230 @@ AppPage {
                     page.search()
                 }
             }
-            TextField {
-                id: field
-                Layout.fillWidth: true
-                visible: !page.needsSetup
-                placeholderText: page.city.searchHint
-                inputMethodHints: Qt.ImhNoPredictiveText
-                onTextChanged: debounce.restart()
-                onAccepted: { debounce.stop(); page.search() }
-            }
-            Button {
-                visible: page.needsSetup
-                text: qsTr("Set up %1").arg(page.city.name)
-                highlighted: true
-                onClicked: page.StackView.view.push(Qt.resolvedUrl("CitySettingsPage.qml"), { providerId: page.city.id })
-            }
-            BusyIndicator {
-                running: request.busy
-                visible: running
-                Layout.alignment: Qt.AlignHCenter
-            }
-            Label {
-                text: page.message
-                visible: text !== ""
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
-            }
-            ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                model: page.results
-                delegate: ItemDelegate {
-                    required property var modelData
-                    width: ListView.view.width
-                    text: modelData.name + (modelData.detail ? "\n" + modelData.detail : "")
-                    onClicked: page.add(modelData)
+            Menu {
+                id: cityMenu
+                parent: cityPickRow
+                y: cityPickRow.height
+                Repeater {
+                    model: page.cities
+                    MenuItem {
+                        required property var modelData
+                        required property int index
+                        text: modelData.name
+                        checkable: true
+                        checked: index === cityBox.currentIndex
+                        onTriggered: {
+                            cityBox.currentIndex = index
+                            cityBox.activated(index)
+                        }
+                    }
                 }
             }
-            AttributionLabel {
-                providerId: page.city.id
-                Layout.fillWidth: true
+            ColumnLayout {
+                id: headColumn
+                width: parent.width
+                spacing: 12
+
+                IosSection {
+                    Layout.fillWidth: true
+                    IosRow {
+                        id: cityPickRow
+                        title: qsTr("City")
+                        value: page.city.name
+                        accessory: "chevron"
+                        onClicked: {
+                            page.keyboard.hide()
+                            cityMenu.open()
+                        }
+                    }
+                }
+
+                TextField {
+                    id: field
+                    visible: !page.needsSetup
+                    Layout.leftMargin: page.iosColumnX
+                    Layout.preferredWidth: page.iosColumnWidth
+                    Layout.preferredHeight: 36
+                    leftPadding: 34
+                    rightPadding: 34
+                    topPadding: 0
+                    bottomPadding: 0
+                    font.pixelSize: page.ios.body
+                    color: page.ios.label
+                    verticalAlignment: TextInput.AlignVCenter
+                    placeholderText: page.city.searchHint
+                    placeholderTextColor: page.ios.labelSecondary
+                    palette.highlight: page.ios.tint
+                    inputMethodHints: Qt.ImhNoPredictiveText
+                    Accessible.name: page.city.searchHint
+                    EnterKey.type: Qt.EnterKeySearch
+                    onTextChanged: debounce.restart()
+                    onAccepted: { debounce.stop(); page.search(); page.keyboard.hide() }
+                    background: Rectangle {
+                        radius: 10
+                        color: page.ios.fill
+                    }
+                    SymbolIcon {
+                        kind: "search"
+                        width: 18
+                        height: 18
+                        x: 9
+                        y: (parent.height - height) / 2
+                        color: page.ios.labelSecondary
+                    }
+                    Item {
+                        visible: field.text.length > 0
+                        x: parent.width - width
+                        width: 44
+                        height: 44
+                        y: (parent.height - height) / 2
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Clear")
+                        Accessible.onPressAction: field.clear()
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            radius: 8
+                            color: page.ios.labelSecondary
+                            SymbolIcon {
+                                anchors.centerIn: parent
+                                width: 12
+                                height: 12
+                                kind: "close"
+                                color: page.bgColor
+                            }
+                        }
+                        TapHandler {
+                            onTapped: {
+                                field.clear()
+                                debounce.stop()
+                                page.search()
+                                field.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: page.needsSetup
+                    Layout.leftMargin: page.iosColumnX
+                    Layout.preferredWidth: page.iosColumnWidth
+                    implicitHeight: iosSetupColumn.implicitHeight + 32
+                    radius: page.ios.groupRadius
+                    color: page.surfaceColor
+                    ColumnLayout {
+                        id: iosSetupColumn
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+                        spacing: 12
+                        RowLayout {
+                            spacing: 12
+                            Rectangle {
+                                Layout.preferredWidth: 36
+                                Layout.preferredHeight: 36
+                                radius: 8
+                                color: page.ios.tint
+                                SymbolIcon {
+                                    anchors.centerIn: parent
+                                    width: 20
+                                    height: 20
+                                    kind: "info"
+                                    color: page.ios.contentOnTint
+                                }
+                            }
+                            Label {
+                                text: qsTr("Needs an account")
+                                font.pixelSize: page.ios.body
+                                font.weight: Font.DemiBold
+                                color: page.textColor
+                                Layout.fillWidth: true
+                            }
+                        }
+                        Label {
+                            text: qsTr("%1 asks for a free account before it shares departures. It takes a few minutes and is stored encrypted on this device.").arg(page.city.name)
+                            font.pixelSize: page.ios.subheadline
+                            color: page.textSecondaryColor
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        AppButton {
+                            kind: "primary"
+                            text: qsTr("Set up %1").arg(page.city.name)
+                            Layout.fillWidth: true
+                            onClicked: page.StackView.view.push(Qt.resolvedUrl("CitySettingsPage.qml"), { providerId: page.city.id })
+                        }
+                    }
+                }
+
+                // Searching.
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 12
+                    spacing: 6
+                    opacity: request.busy ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    BusyIndicator {
+                        running: request.busy
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Label {
+                        text: qsTr("Searching\u2026")
+                        font.pixelSize: page.ios.footnote
+                        color: page.textSecondaryColor
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                }
+
+                AddStopEmpty {
+                    visible: !page.needsSetup && !request.busy && page.results.length === 0
+                             && page.message === ""
+                    Layout.leftMargin: 32
+                    Layout.preferredWidth: parent.width - 64
+                    Layout.topMargin: 40
+                    title: qsTr("Search for a stop")
+                    body: qsTr("Type at least two letters of the stop's name.")
+                }
+                AddStopEmpty {
+                    visible: !page.needsSetup && !request.busy && !page.failed && page.message !== ""
+                    Layout.leftMargin: 32
+                    Layout.preferredWidth: parent.width - 64
+                    Layout.topMargin: 40
+                    title: page.message
+                    body: qsTr("Check the spelling or try a shorter name.")
+                }
+                Rectangle {
+                    visible: page.failed && page.message !== "" && !request.busy
+                    Layout.leftMargin: page.iosColumnX
+                    Layout.preferredWidth: page.iosColumnWidth
+                    implicitHeight: iosErrorRow.implicitHeight + 24
+                    radius: 12
+                    color: page.ios.destructiveSoft
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: page.message
+                    RowLayout {
+                        id: iosErrorRow
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                        spacing: 12
+                        SymbolIcon {
+                            kind: "warning"
+                            color: page.ios.destructiveText
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            Layout.alignment: Qt.AlignTop
+                        }
+                        Label {
+                            text: page.message
+                            font.pixelSize: page.ios.subheadline
+                            color: page.textColor
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                            Accessible.ignored: true
+                        }
+                    }
+                }
             }
         },
         ColumnLayout {

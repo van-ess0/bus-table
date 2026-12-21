@@ -11,17 +11,18 @@ Label {
     readonly property string link: driver && driver.info.attributionUrl ? driver.info.attributionUrl : ""
     readonly property bool ios: Qt.platform.os === "ios"
     Tokens { id: tokens }
+    IosTokens { id: iosTokens }
 
     text: (driver ? driver.info.attribution : "") + suffix
     textFormat: Text.PlainText
     wrapMode: Text.Wrap
-    opacity: ios ? (link ? 0.7 : 0.5) : 1
-    color: ios ? palette.windowText : (link ? tokens.primary : tokens.textTertiary)
-    font.pixelSize: ios ? 11 : 12
+    color: ios ? (link ? iosTokens.tint : iosTokens.labelSecondary)
+               : (link ? tokens.primary : tokens.textTertiary)
+    font.pixelSize: 12
     font.underline: link !== ""
     padding: 8
-    topPadding: ios ? 8 : 14
-    bottomPadding: ios ? 8 : 14
+    topPadding: 14
+    bottomPadding: 14
     horizontalAlignment: Text.AlignHCenter
 
     TapHandler {

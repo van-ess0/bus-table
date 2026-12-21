@@ -27,15 +27,27 @@ Page {
     property real trailingInset: 0
     // The colors of the Android design; iOS keeps those of its style.
     readonly property Tokens t: Tokens { }
-    readonly property color errorColor: glassy ? "#ff3b30" : t.error
-    readonly property color bgColor: glassy ? palette.window : t.bg
-    readonly property color surfaceColor: glassy ? palette.base : t.surface
-    readonly property color surfaceVariantColor: glassy ? palette.button : t.surfaceVariant
-    readonly property color dividerColor: glassy ? palette.mid : t.divider
-    readonly property color textColor: glassy ? palette.text : t.text
-    readonly property color textSecondaryColor: glassy ? Qt.alpha(palette.text, 0.7) : t.textSecondary
-    readonly property color textTertiaryColor: glassy ? Qt.alpha(palette.text, 0.5) : t.textTertiary
-    readonly property color primaryColor: glassy ? palette.highlight : t.primary
+    // The colors of the iOS design.
+    readonly property IosTokens ios: IosTokens { }
+    // Reading pages sit on white, lists of cells on the grouped grey.
+    property bool plainBackground: false
+    // A large title that scrolls away with `scroller`, the page's list, and
+    // settles in the bar. Lists leave room for it: topMargin of
+    // clearTop + largeTitleHeight + 8.
+    property bool largeTitle: false
+    property Flickable scroller: null
+    readonly property real largeTitleHeight: glassy && largeTitle ? 52 : 0
+    readonly property real scrollOffset: scroller
+        ? scroller.contentY - scroller.originY + scroller.topMargin : 0
+    readonly property color errorColor: glassy ? ios.destructiveText : t.error
+    readonly property color bgColor: glassy ? (plainBackground ? ios.bgPlain : ios.bg) : t.bg
+    readonly property color surfaceColor: glassy ? ios.surface : t.surface
+    readonly property color surfaceVariantColor: glassy ? ios.fill : t.surfaceVariant
+    readonly property color dividerColor: glassy ? ios.separator : t.divider
+    readonly property color textColor: glassy ? ios.label : t.text
+    readonly property color textSecondaryColor: glassy ? ios.labelSecondary : t.textSecondary
+    readonly property color textTertiaryColor: glassy ? ios.labelTertiary : t.textTertiary
+    readonly property color primaryColor: glassy ? ios.tint : t.primary
 
     background: Rectangle { color: page.bgColor }
 
@@ -58,12 +70,25 @@ Page {
     RowLayout {
         parent: page.glassy ? glassSlot : classicBar.contentItem
         anchors.fill: parent
-        ToolButton {
+        // The back icon has 16 of padding of its own; the bar sits 16 from the edge.
+        anchors.leftMargin: page.glassy ? 4 : 0
+        Item {
             visible: page.StackView.index > 0 && page.glassy
-            text: "‹"
-            font.pixelSize: 38
+            Layout.preferredWidth: 44
+            Layout.preferredHeight: 44
+            Accessible.role: Accessible.Button
             Accessible.name: qsTr("Back")
-            onClicked: page.StackView.view.pop()
+            Accessible.onPressAction: page.StackView.view.pop()
+            // "chevron" turned round: "back" is an arrow with a shaft.
+            SymbolIcon {
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                kind: "chevron"
+                rotation: 180
+                color: page.ios.tint
+            }
+            TapHandler { onTapped: page.StackView.view.pop() }
         }
         IconButton {
             visible: page.StackView.index > 0 && !page.glassy
@@ -74,6 +99,7 @@ Page {
             onClicked: page.StackView.view.pop()
         }
         Label {
+            visible: !page.glassy
             text: page.title
             font.pixelSize: 20
             font.weight: page.glassy ? Font.DemiBold : Font.Medium
@@ -82,8 +108,10 @@ Page {
             leftPadding: page.StackView.index > 0 ? (page.glassy ? 0 : 4) : 16
             Layout.fillWidth: true
         }
+        // iOS centers its own title; this keeps the buttons at the right.
+        Item { visible: page.glassy; Layout.fillWidth: true }
         Row { id: actionRow }
-        Item { Layout.preferredWidth: page.trailingInset }
+        Item { Layout.preferredWidth: page.trailingInset + (page.glassy ? 8 : 0) }
     }
 
     // The content, drawn to the edges of the page. This is what the glass blurs.
@@ -99,6 +127,18 @@ Page {
                 leftMargin: page.SafeArea.margins.left
                 rightMargin: page.SafeArea.margins.right
             }
+        }
+        Label {
+            visible: page.glassy && page.largeTitle
+            x: page.ios.groupInset + page.SafeArea.margins.left
+            y: page.clearTop + 4 - page.scrollOffset
+            width: parent.width - 2 * x
+            text: page.title
+            font.pixelSize: page.ios.largeTitle
+            font.weight: Font.Bold
+            color: page.ios.label
+            elide: Text.ElideRight
+            Accessible.role: Accessible.Heading
         }
     }
 
@@ -127,6 +167,21 @@ Page {
                 topMargin: page.SafeArea.margins.top
                 leftMargin: page.SafeArea.margins.left
                 rightMargin: page.SafeArea.margins.right
+            }
+            // The title of a pushed or small page, centered in the bar and clear of
+            // the buttons. A page with a large title shows it once that has scrolled away.
+            Label {
+                visible: page.glassy
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 2 * 96)
+                text: page.title
+                font.pixelSize: page.ios.headline
+                font.weight: Font.DemiBold
+                color: page.ios.label
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                opacity: page.largeTitle ? Math.max(0, Math.min(1, (page.scrollOffset - 24) / 16)) : 1
+                Accessible.ignored: true
             }
         }
     }

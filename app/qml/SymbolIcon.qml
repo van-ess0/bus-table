@@ -11,11 +11,12 @@ Canvas {
     // check, warning, stop, lock, eye, eye-off, open, layers, map, code, document
     property string kind: "refresh"
     property bool filled: false
-    property color color: ios ? "#007aff" : tokens.text
+    property color color: ios ? iosTokens.tint : tokens.text
     implicitWidth: 24
     implicitHeight: 24
 
     Tokens { id: tokens }
+    IosTokens { id: iosTokens }
 
     onColorChanged: requestPaint()
     onKindChanged: requestPaint()

@@ -10,6 +10,8 @@ import "../../core/registry.js" as Registry
 AppPage {
     id: page
     title: qsTr("My stops")
+    largeTitle: glassy
+    scroller: list
 
     property var stops: []
     // The stop shown beside the list, on wide screens.
@@ -60,11 +62,11 @@ AppPage {
         contentItem: Item {
             implicitWidth: 44
             implicitHeight: 44
-            CityIcon {
+            SymbolIcon {
                 anchors.centerIn: parent
+                kind: "cities"
                 width: 24
                 height: width
-                color: "#007aff"
             }
         }
         Accessible.name: qsTr("Cities")
@@ -91,11 +93,12 @@ AppPage {
     }
 
     overlays: GlassButton {
-        visible: page.glassy
+        visible: page.glassy && page.stops.length > 0
         backdrop: page.backdrop
-        anchors { right: parent.right; bottom: parent.bottom; margins: 20 }
-        anchors.bottomMargin: 20 + page.clearBottom
-        text: "+"
+        anchors { right: parent.right; bottom: parent.bottom; margins: page.ios.groupInset }
+        anchors.bottomMargin: page.ios.groupInset + page.clearBottom + (undo.shown ? 64 : 0)
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        kind: "add"
         accessibleName: qsTr("Add stop")
         onClicked: page.addRequested()
     }
@@ -103,40 +106,107 @@ AppPage {
     pageContent: [
         Component {
             id: iosRow
-            ItemDelegate {
-                id: row
+            // Swiped to the left far enough, the row goes and the page offers to undo.
+            Item {
+                id: holder
                 required property var modelData
+                required property int index
+                readonly property bool first: index === 0
+                readonly property bool last: index === ListView.view.count - 1
                 width: ListView.view.width
-                highlighted: !!page.selected && page.selected.provider === modelData.provider
-                             && page.selected.id === modelData.id
-                onClicked: page.opened(modelData)
-                contentItem: RowLayout {
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Label {
-                            text: row.modelData.name
-                            font.pixelSize: 16
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                height: Math.max(64, row.implicitHeight)
+                clip: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: row.x !== 0
+                    color: page.ios.destructive
+                    topRightRadius: holder.first ? page.ios.groupRadius : 0
+                    bottomRightRadius: holder.last ? page.ios.groupRadius : 0
+                    Column {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 88
+                        spacing: 2
+                        SymbolIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 22
+                            height: 22
+                            kind: "delete"
+                            color: page.ios.contentOnTint
                         }
                         Label {
-                            text: {
-                                var city = page.cityOf(row.modelData)
-                                return row.modelData.lines.length ? city + " \u00b7 " + row.modelData.lines.join(", ") : city
-                            }
-                            opacity: 0.6
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: qsTr("Delete")
+                            font.pixelSize: page.ios.footnote
+                            font.weight: Font.DemiBold
+                            color: page.ios.contentOnTint
                         }
                     }
-                    ToolButton {
-                        text: "\u00d7"
-                        font.pixelSize: 22
-                        Accessible.name: qsTr("Remove stop")
-                        onClicked: {
-                            removeDialog.stop = row.modelData
-                            removeDialog.open()
+                }
+
+                SequentialAnimation {
+                    id: dismiss
+                    NumberAnimation {
+                        target: row
+                        property: "x"
+                        to: -holder.width
+                        duration: 140
+                        easing.type: Easing.InQuad
+                    }
+                    NumberAnimation {
+                        target: holder
+                        property: "height"
+                        to: 0
+                        duration: 140
+                        easing.type: Easing.OutQuad
+                    }
+                    ScriptAction { script: page.removeWithUndo(holder.modelData, holder.index) }
+                }
+                NumberAnimation {
+                    id: snapBack
+                    target: row
+                    property: "x"
+                    to: 0
+                    duration: 160
+                    easing.type: Easing.OutCubic
+                }
+
+                IosRow {
+                    id: row
+                    width: holder.width
+                    first: holder.first
+                    last: holder.last
+                    title: holder.modelData.name
+                    subtitle: {
+                        const city = page.cityOf(holder.modelData)
+                        return holder.modelData.lines.length ? city + " \u00b7 " + holder.modelData.lines.join(", ") : city
+                    }
+                    highlighted: !!page.selected && page.selected.provider === holder.modelData.provider
+                                 && page.selected.id === holder.modelData.id
+                    Accessible.name: holder.modelData.name + ", " + page.cityOf(holder.modelData)
+                                     + (holder.modelData.lines.length ? ", " + holder.modelData.lines.join(", ") : "")
+                    onClicked: page.opened(holder.modelData)
+
+                    DragHandler {
+                        yAxis.enabled: false
+                        xAxis.minimum: -holder.width
+                        xAxis.maximum: 0
+                        onActiveChanged: {
+                            if (active) {
+                                snapBack.stop()
+                            } else if (-row.x > holder.width * 0.4) {
+                                dismiss.start()
+                            } else {
+                                snapBack.start()
+                            }
                         }
+                    }
+                    // Without a swipe, for those who cannot make one.
+                    onPressAndHold: {
+                        removeDialog.stop = holder.modelData
+                        removeDialog.open()
                     }
                 }
             }
@@ -318,15 +388,15 @@ AppPage {
             property real lastY: 0
             anchors {
                 fill: parent
-                leftMargin: page.glassy ? 0 : 12
-                rightMargin: page.glassy ? 0 : 12
+                leftMargin: page.glassy ? page.ios.groupInset : 12
+                rightMargin: page.glassy ? page.ios.groupInset : 12
             }
             visible: page.stops.length > 0
             model: page.stops
             clip: !page.glassy
             spacing: page.glassy ? 0 : -1
-            topMargin: page.glassy ? page.clearTop : 12 + page.clearTop
-            bottomMargin: page.clearBottom + (page.glassy ? 84 : 88)
+            topMargin: page.glassy ? page.clearTop + page.largeTitleHeight + 8 : 12 + page.clearTop
+            bottomMargin: page.clearBottom + (page.glassy ? 56 + 32 : 88)
             delegate: page.glassy ? iosRow : androidRow
             onContentYChanged: {
                 if (!(contentHeight > height)) {
@@ -383,13 +453,38 @@ AppPage {
                 onClicked: page.addRequested()
             }
         },
-        Label {
-            anchors.centerIn: parent
-            width: parent.width - 48
+        ColumnLayout {
             visible: page.stops.length === 0 && page.glassy
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: qsTr("No stops yet. Add one to see its departures.")
+            width: Math.min(parent.width - 48, 300)
+            x: (parent.width - width) / 2
+            y: parent.height * 0.4 - height / 2
+            spacing: 12
+            SymbolIcon {
+                visible: !page.compact
+                kind: "stop"
+                color: page.ios.labelTertiary
+                Layout.preferredWidth: 56
+                Layout.preferredHeight: 56
+                Layout.alignment: Qt.AlignHCenter
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: page.ios.body
+                lineHeight: 1.25
+                color: page.textSecondaryColor
+                text: qsTr("No stops yet. Add one to see its departures.")
+            }
+            AppButton {
+                kind: "primary"
+                text: qsTr("Add stop")
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 8
+                Layout.preferredWidth: 160
+                Accessible.name: qsTr("Add stop")
+                onClicked: page.addRequested()
+            }
         },
         Button {
             id: fab
@@ -442,37 +537,38 @@ AppPage {
             property var stop: null
             property int index: 0
             property bool shown: false
-            visible: !page.glassy && (shown || opacity > 0)
+            visible: shown || opacity > 0
             opacity: shown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 150 } }
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
-            anchors.bottomMargin: 12 + page.clearBottom
-            height: 48
-            radius: 8
-            color: page.t.inverseSurface
-            readonly property color ink: page.t.inverseOnSurface
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+                      margins: page.glassy ? page.ios.groupInset : 12 }
+            anchors.bottomMargin: (page.glassy ? page.ios.groupInset : 12) + page.clearBottom
+            height: page.glassy ? 52 : 48
+            radius: page.glassy ? 26 : 8
+            color: page.glassy ? page.ios.toast : page.t.inverseSurface
+            readonly property color ink: page.glassy ? page.ios.contentOnTint : page.t.inverseOnSurface
             Timer {
                 id: undoTimer
                 interval: 6000
                 onTriggered: undo.shown = false
             }
             Label {
-                anchors { left: parent.left; leftMargin: 16; right: undoButton.left; verticalCenter: parent.verticalCenter }
+                anchors { left: parent.left; leftMargin: page.glassy ? 20 : 16; right: undoButton.left; verticalCenter: parent.verticalCenter }
                 text: qsTr("Stop removed")
                 color: undo.ink
-                font.pixelSize: 14
+                font.pixelSize: page.glassy ? page.ios.subheadline : 14
                 elide: Text.ElideRight
             }
             AppButton {
                 id: undoButton
-                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                anchors { right: parent.right; rightMargin: page.glassy ? 8 : 4; verticalCenter: parent.verticalCenter }
                 kind: "text"
                 text: qsTr("Undo")
                 contentItem: Label {
                     text: undoButton.text
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                    color: page.t.inversePrimary
+                    font.pixelSize: page.glassy ? page.ios.subheadline : 14
+                    font.weight: page.glassy ? Font.DemiBold : Font.Medium
+                    color: page.glassy ? page.ios.toastAction : page.t.inversePrimary
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -488,31 +584,32 @@ AppPage {
             id: removeDialog
             property var stop
             anchors.centerIn: parent
-            width: Math.min(parent.width - 48, 320)
+            width: page.glassy ? 270 : Math.min(parent.width - 48, 320)
             modal: true
-            padding: 24
+            padding: page.glassy ? 16 : 24
             topPadding: 0
             title: qsTr("Remove stop?")
             standardButtons: Dialog.Ok | Dialog.Cancel
             Material.elevation: 6
             background: Rectangle {
-                radius: 28
-                color: page.t.surface
+                radius: page.glassy ? 14 : 28
+                color: page.glassy ? page.ios.surface : page.t.surface
             }
-            Overlay.modal: Rectangle { color: page.t.scrim }
+            Overlay.modal: Rectangle { color: page.glassy ? page.ios.scrim : page.t.scrim }
             header: Label {
                 text: removeDialog.title
-                font.pixelSize: 20
-                font.weight: Font.Medium
-                color: page.t.text
+                font.pixelSize: page.glassy ? page.ios.headline : 20
+                font.weight: page.glassy ? Font.DemiBold : Font.Medium
+                color: page.glassy ? page.ios.label : page.t.text
                 elide: Text.ElideRight
-                leftPadding: 24
-                rightPadding: 24
-                topPadding: 24
-                bottomPadding: 16
+                horizontalAlignment: page.glassy ? Text.AlignHCenter : Text.AlignLeft
+                leftPadding: page.glassy ? 16 : 24
+                rightPadding: page.glassy ? 16 : 24
+                topPadding: page.glassy ? 20 : 24
+                bottomPadding: page.glassy ? 8 : 16
             }
             footer: DialogButtonBox {
-                alignment: Qt.AlignRight
+                alignment: page.glassy ? Qt.AlignHCenter : Qt.AlignRight
                 spacing: 8
                 leftPadding: 16
                 rightPadding: 16
@@ -526,7 +623,8 @@ AppPage {
                         text: boxButton.text
                         font: boxButton.font
                         color: boxButton.DialogButtonBox.buttonRole === DialogButtonBox.AcceptRole
-                               ? page.t.error : page.t.primary
+                               ? (page.glassy ? page.ios.destructiveText : page.t.error)
+                               : (page.glassy ? page.ios.tint : page.t.primary)
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -540,16 +638,18 @@ AppPage {
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
-                    font.pixelSize: 16
-                    font.weight: Font.Medium
-                    color: page.t.text
+                    horizontalAlignment: page.glassy ? Text.AlignHCenter : Text.AlignLeft
+                    font.pixelSize: page.glassy ? page.ios.subheadline : 16
+                    font.weight: page.glassy ? Font.Normal : Font.Medium
+                    color: page.glassy ? page.ios.label : page.t.text
                     text: removeDialog.stop ? removeDialog.stop.name : ""
                 }
                 Label {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    font.pixelSize: 14
-                    color: page.t.textSecondary
+                    horizontalAlignment: page.glassy ? Text.AlignHCenter : Text.AlignLeft
+                    font.pixelSize: page.glassy ? page.ios.footnote : 14
+                    color: page.glassy ? page.ios.labelSecondary : page.t.textSecondary
                     text: removeDialog.stop ? page.cityOf(removeDialog.stop) : ""
                 }
             }

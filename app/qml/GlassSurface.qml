@@ -57,7 +57,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: glass.radius
-        color: glass.dark ? Qt.rgba(0.1, 0.1, 0.12, 0.42) : Qt.rgba(1, 1, 1, 0.5)
+        color: glass.dark ? Qt.rgba(0.1, 0.1, 0.12, 0.42) : Qt.rgba(1, 1, 1, 0.72)
     }
 
     Rectangle {
@@ -66,7 +66,8 @@ Item {
         radius: glass.radius
         color: "transparent"
         border.width: 1
-        border.color: glass.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.8)
+        // White on the light grey of the page would be invisible.
+        border.color: glass.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10)
     }
 
     Rectangle {

@@ -2,9 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
-// One button per license. The text itself is the next page.
+// One row per license. The text itself is the next page.
 AppPage {
     id: page
     title: qsTr("Licenses")
@@ -76,40 +75,26 @@ AppPage {
             }
         }
 
-        // iOS: unchanged.
-        ListView {
+        // iOS: one grouped section of rows.
+        Flickable {
+            id: iosFlick
             anchors.fill: parent
             visible: page.glassy
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            clip: !page.glassy
-            topMargin: page.clearTop + 8
-            bottomMargin: page.clearBottom
-            spacing: 8
-            model: page.licenses
-            delegate: Button {
-                id: row
-                required property var modelData
-                width: ListView.view.width
-                visible: page.textOf(modelData.id) !== ""
-                height: visible ? implicitHeight : 0
-                onClicked: page.openLicense(modelData)
-                contentItem: ColumnLayout {
-                    spacing: 0
-                    Label {
-                        text: row.modelData.title
-                        font.pixelSize: 16
-                        color: row.palette.buttonText
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                    Label {
-                        text: row.modelData.detail
-                        opacity: 0.7
-                        font.pixelSize: 13
-                        color: row.palette.buttonText
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+            contentWidth: width
+            contentHeight: iosSection.height + page.clearTop + page.clearBottom + 32 + 16
+            boundsBehavior: Flickable.DragAndOvershootBounds
+            IosSection {
+                id: iosSection
+                y: page.clearTop + 16
+                width: parent.width
+                Repeater {
+                    model: page.available
+                    delegate: IosRow {
+                        id: licenseRow
+                        required property var modelData
+                        title: licenseRow.modelData.title
+                        subtitle: licenseRow.modelData.detail
+                        onClicked: page.openLicense(licenseRow.modelData)
                     }
                 }
             }

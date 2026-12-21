@@ -7,6 +7,7 @@ import QtQuick.Controls
 AppPage {
     id: page
     property string body
+    plainBackground: true
 
     // The files are wrapped for editors. Keep paragraph breaks, let the page wrap.
     function flowing(source) {
@@ -19,9 +20,9 @@ AppPage {
         id: flick
         anchors.fill: parent
         contentWidth: width
-        contentHeight: text.y + text.implicitHeight + (page.glassy ? 16 : 24) + page.clearBottom
+        contentHeight: text.y + text.implicitHeight + 24 + page.clearBottom
         clip: !page.glassy
-        boundsBehavior: Flickable.StopAtBounds
+        boundsBehavior: page.glassy ? Flickable.DragAndOvershootBounds : Flickable.StopAtBounds
 
         ScrollBar.vertical: ScrollBar {
             id: bar
@@ -45,14 +46,14 @@ AppPage {
         Label {
             id: text
             readonly property real margin: page.glassy ? 16 : 20
-            x: page.glassy ? 16 : (flick.width - width) / 2
+            x: page.glassy ? 20 : (flick.width - width) / 2
             y: 16 + page.clearTop
-            width: page.glassy ? flick.width - 32 : Math.min(flick.width - 2 * margin, 640)
+            width: page.glassy ? flick.width - 40 : Math.min(flick.width - 2 * margin, 640)
             text: page.flowing(page.body)
             textFormat: Text.PlainText
-            wrapMode: page.glassy ? Text.Wrap : Text.WrapAtWordBoundaryOrAnywhere
-            font.pixelSize: page.glassy ? 14 : 15
-            lineHeight: page.glassy ? 1 : 1.5
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            font.pixelSize: page.glassy ? page.ios.subheadline : 15
+            lineHeight: page.glassy ? 1.3 : 1.5
             lineHeightMode: Text.ProportionalHeight
             color: page.textColor
         }
