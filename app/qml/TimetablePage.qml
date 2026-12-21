@@ -6,7 +6,6 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import "../../core"
 import "../../core/store.js" as Store
-import "../../core/registry.js" as Registry
 import "../../core/transit.js" as Transit
 
 AppPage {
@@ -32,12 +31,6 @@ AppPage {
         }
         return -1
     }
-    // Colors only this page uses.
-    readonly property bool dark: t.dark
-    readonly property color nextFill: dark ? "#1B2D2B" : "#E4F2EF"
-    readonly property color chipFill: dark ? "#243030" : "#E6EFED"
-    readonly property color chipFillNext: dark ? "#26403C" : "#FFFFFF"
-    readonly property color skeletonFill: dark ? "#243030" : "#E6EFED"
     Component.onCompleted: pinned = stop.lines.slice()
     property string message: ""
     property double now: Date.now()
@@ -324,7 +317,7 @@ AppPage {
                                 width: 56
                                 height: 28
                                 radius: 6
-                                color: page.skeletonFill
+                                color: page.t.surfaceVariant
                             }
                             Rectangle {
                                 x: 84
@@ -332,7 +325,7 @@ AppPage {
                                 width: 168
                                 height: 14
                                 radius: 4
-                                color: page.skeletonFill
+                                color: page.t.surfaceVariant
                             }
                             Rectangle {
                                 x: 84
@@ -340,7 +333,7 @@ AppPage {
                                 width: 96
                                 height: 12
                                 radius: 4
-                                color: page.skeletonFill
+                                color: page.t.surfaceVariant
                             }
                             Rectangle {
                                 x: parent.width - 16 - width
@@ -348,7 +341,7 @@ AppPage {
                                 width: 48
                                 height: 20
                                 radius: 4
-                                color: page.skeletonFill
+                                color: page.t.surfaceVariant
                             }
                             Rectangle {
                                 x: 16
@@ -495,7 +488,7 @@ AppPage {
                 Accessible.name: d.line + " " + d.direction + ", " + countdown
                                  + (d.cancelled ? ", " + qsTr("cancelled") : "")
                 background: Rectangle {
-                    color: row.isNext ? page.nextFill : "transparent"
+                    color: row.isNext ? page.t.nextRow : "transparent"
                     Rectangle {
                         visible: row.isNext
                         width: 3
@@ -552,7 +545,7 @@ AppPage {
                                     implicitHeight: 20
                                     radius: 6
                                     color: modelData.alert ? page.t.errorContainer
-                                         : row.isNext ? page.chipFillNext : page.chipFill
+                                         : row.isNext ? page.t.nextTag : page.t.surfaceVariant
                                     Label {
                                         id: statusLabel
                                         anchors.centerIn: parent

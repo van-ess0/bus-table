@@ -47,16 +47,13 @@ AppPage {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
-            Rectangle {
+            Card {
                 id: card
                 x: (flick.width - width) / 2
                 y: 16
                 width: Math.min(flick.width - 32, 560)
                 height: rows.implicitHeight
-                radius: 12
-                color: page.surfaceColor
-                border.width: page.t.dark ? 0 : 1
-                border.color: page.dividerColor
+                host: page
                 clip: true
                 Column {
                     id: rows

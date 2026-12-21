@@ -63,14 +63,11 @@ AppPage {
                 lineHeight: 1.4
                 color: page.textSecondaryColor
             }
-            Rectangle {
+            Card {
                 Layout.topMargin: 24
                 Layout.fillWidth: true
                 implicitHeight: linkRows.implicitHeight
-                radius: 12
-                color: page.surfaceColor
-                border.width: page.t.dark ? 0 : 1
-                border.color: page.dividerColor
+                host: page
                 clip: true
                 Column {
                     id: linkRows
@@ -105,14 +102,11 @@ AppPage {
                     }
                 }
             }
-            Rectangle {
+            Card {
                 Layout.topMargin: 16
                 Layout.fillWidth: true
                 implicitHeight: licenseRow.implicitHeight
-                radius: 12
-                color: page.surfaceColor
-                border.width: page.t.dark ? 0 : 1
-                border.color: page.dividerColor
+                host: page
                 clip: true
                 NavRow {
                     id: licenseRow

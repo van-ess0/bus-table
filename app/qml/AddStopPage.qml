@@ -427,14 +427,11 @@ AppPage {
                         }
                     }
                 }
-                Rectangle {
+                Card {
                     visible: page.results.length > 0
                     width: area.width
                     height: Math.min(resultList.contentHeight + 2, area.height)
-                    radius: 12
-                    color: page.surfaceColor
-                    border.width: page.t.dark ? 0 : 1
-                    border.color: page.dividerColor
+                    host: page
                     ListView {
                         id: resultList
                         anchors.fill: parent

@@ -24,4 +24,12 @@ QtObject {
     readonly property color scrim: dark ? Qt.rgba(0, 0, 0, 0.56) : Qt.rgba(0, 0, 0, 0.32)
     readonly property color pressed: dark ? Qt.rgba(0.89, 0.92, 0.91, 0.12) : Qt.rgba(0.08, 0.13, 0.12, 0.10)
     readonly property color selected: dark ? "#1F3533" : "#DCEEEB"
+    // A tag on a selected row, and the highlighted departure with its tags.
+    readonly property color selectedTag: dark ? "#2B4643" : "#C9E3DF"
+    readonly property color nextRow: dark ? "#1B2D2B" : "#E4F2EF"
+    readonly property color nextTag: dark ? "#26403C" : "#FFFFFF"
+    // Snackbars are inverted: light on dark theme and the other way round.
+    readonly property color inverseSurface: dark ? "#DDE5E3" : "#2B3231"
+    readonly property color inverseOnSurface: dark ? "#1A2220" : "#F2F6F5"
+    readonly property color inversePrimary: dark ? "#00796B" : "#80CBC4"
 }

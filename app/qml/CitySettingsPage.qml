@@ -118,14 +118,11 @@ AppPage {
                 y: 16 + page.clearTop
                 width: Math.min(parent.width - 32, 560)
                 spacing: 16
-                Rectangle {
+                Card {
                     visible: page.help !== ""
                     Layout.fillWidth: true
                     implicitHeight: card.implicitHeight + 32
-                    radius: 12
-                    color: page.surfaceColor
-                    border.width: page.t.dark ? 0 : 1
-                    border.color: page.dividerColor
+                    host: page
                     ColumnLayout {
                         id: card
                         x: 16

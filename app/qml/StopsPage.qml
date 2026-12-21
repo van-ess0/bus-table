@@ -272,7 +272,7 @@ AppPage {
                                         Layout.preferredHeight: 20
                                         Layout.preferredWidth: Math.min(56, chipLabel.implicitWidth + 12)
                                         radius: 6
-                                        color: arow.highlighted ? (page.t.dark ? "#2B4643" : "#C9E3DF")
+                                        color: arow.highlighted ? page.t.selectedTag
                                                                 : page.t.surfaceVariant
                                         Label {
                                             id: chipLabel
@@ -449,8 +449,8 @@ AppPage {
             anchors.bottomMargin: 12 + page.clearBottom
             height: 48
             radius: 8
-            color: page.t.dark ? "#DDE5E3" : "#2B3231"
-            readonly property color ink: page.t.dark ? "#1A2220" : "#F2F6F5"
+            color: page.t.inverseSurface
+            readonly property color ink: page.t.inverseOnSurface
             Timer {
                 id: undoTimer
                 interval: 6000
@@ -472,7 +472,7 @@ AppPage {
                     text: undoButton.text
                     font.pixelSize: 14
                     font.weight: Font.Medium
-                    color: page.t.dark ? "#00796B" : "#80CBC4"
+                    color: page.t.inversePrimary
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                 }
