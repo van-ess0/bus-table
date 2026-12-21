@@ -115,7 +115,9 @@ endif()
 
 # The home screen widget: a WidgetKit extension in Swift inside the app. It reads
 # the stops and accounts the app puts into a Keychain group the two share.
-if(IOS)
+# Off (-DBUSTABLE_WIDGET=OFF) for a build without Xcode's Swift, which has no widget.
+option(BUSTABLE_WIDGET "Build the iOS home screen widget" ON)
+if(IOS AND BUSTABLE_WIDGET)
     enable_language(Swift)
     # An app group belongs to one developer account: to sign the app with your
     # own, give both of these your own names.
@@ -149,4 +151,6 @@ if(IOS)
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${BUSTABLE_BUNDLE_ID}
         XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS ${ENTITLEMENTS}
         XCODE_EMBED_APP_EXTENSIONS bustable_widget)
+elseif(IOS)
+    target_compile_definitions(bustable PRIVATE APP_GROUP="group.io.github.van-ess0.bustable")
 endif()
